@@ -72,6 +72,20 @@ write_config_files() {
   local had_config=0
   local had_auth=0
 
+  rollback_from_snapshot() {
+    if [[ "$had_config" -eq 1 ]]; then
+      cp "$txn_dir/config.toml.bak" "$config_path"
+    else
+      rm -f "$config_path"
+    fi
+
+    if [[ "$had_auth" -eq 1 ]]; then
+      cp "$txn_dir/auth.json.bak" "$auth_path"
+    else
+      rm -f "$auth_path"
+    fi
+  }
+
   mkdir -p "$codex_dir"
 
   if [[ -d "$config_path" || -d "$auth_path" ]]; then
@@ -94,23 +108,13 @@ write_config_files() {
   printf '%s\n' "$auth_contents" > "$txn_dir/auth.json.new"
 
   if ! cp "$txn_dir/config.toml.new" "$config_path"; then
+    rollback_from_snapshot
     rm -rf "$txn_dir"
     return 1
   fi
 
   if ! cp "$txn_dir/auth.json.new" "$auth_path"; then
-    if [[ "$had_config" -eq 1 ]]; then
-      cp "$txn_dir/config.toml.bak" "$config_path"
-    else
-      rm -f "$config_path"
-    fi
-
-    if [[ "$had_auth" -eq 1 ]]; then
-      cp "$txn_dir/auth.json.bak" "$auth_path"
-    else
-      rm -f "$auth_path"
-    fi
-
+    rollback_from_snapshot
     rm -rf "$txn_dir"
     return 1
   fi

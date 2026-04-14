@@ -41,14 +41,14 @@ real_cp="$(command -v cp)"
 cat > "$fake_bin/cp" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
-if [[ "${1##*/}" == "auth.json.new" ]]; then
+if [[ "${FAIL_ON_BASENAME:-}" == "${1##*/}" ]]; then
   exit 1
 fi
 "$REAL_CP" "$@"
 EOF
 chmod +x "$fake_bin/cp"
 
-if REAL_CP="$real_cp" PATH="$fake_bin:$PATH" write_config_files "$codex_dir" 'model = "new-model"' '{"apiKey":"new-auth"}' >/dev/null 2>&1; then
+if REAL_CP="$real_cp" FAIL_ON_BASENAME="auth.json.new" PATH="$fake_bin:$PATH" write_config_files "$codex_dir" 'model = "new-model"' '{"apiKey":"new-auth"}' >/dev/null 2>&1; then
   fail "write_config_files should fail when auth write fails"
 fi
 
@@ -56,3 +56,12 @@ config_after_failure="$(cat "$codex_dir/config.toml")"
 auth_after_failure="$(cat "$codex_dir/auth.json")"
 assert_contains "$config_after_failure" 'model = "old-model"' "write_config_files should roll back config when auth write fails"
 assert_contains "$auth_after_failure" '"apiKey":"old-auth"' "write_config_files should roll back auth when auth write fails"
+
+if REAL_CP="$real_cp" FAIL_ON_BASENAME="config.toml.new" PATH="$fake_bin:$PATH" write_config_files "$codex_dir" 'model = "first-write-model"' '{"apiKey":"first-write-auth"}' >/dev/null 2>&1; then
+  fail "write_config_files should fail when config write fails"
+fi
+
+config_after_first_write_failure="$(cat "$codex_dir/config.toml")"
+auth_after_first_write_failure="$(cat "$codex_dir/auth.json")"
+assert_contains "$config_after_first_write_failure" 'model = "old-model"' "write_config_files should roll back config when config write fails"
+assert_contains "$auth_after_first_write_failure" '"apiKey":"old-auth"' "write_config_files should keep auth unchanged when config write fails"
