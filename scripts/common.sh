@@ -47,3 +47,26 @@ set_language() {
   # shellcheck disable=SC1090
   source "$lang_file"
 }
+
+save_language_preference() {
+  ensure_state_root
+  printf '{\n  "language": "%s"\n}\n' "$CURRENT_LANGUAGE" > "$STATE_FILE"
+}
+
+load_saved_language() {
+  if [[ -f "$STATE_FILE" ]]; then
+    sed -n 's/.*"language"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$STATE_FILE" | head -n 1
+  fi
+}
+
+init_language() {
+  local saved=""
+
+  saved="$(load_saved_language || true)"
+
+  if [[ -n "$saved" ]]; then
+    set_language "$saved"
+  else
+    set_language "$(detect_default_language)"
+  fi
+}
