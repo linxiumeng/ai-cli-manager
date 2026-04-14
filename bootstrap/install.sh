@@ -11,3 +11,11 @@ fi
 
 echo "Bootstrap ready"
 echo "Project root: $project_root"
+
+main_script="$project_root/scripts/main.sh"
+if [[ ! -f "$main_script" ]]; then
+  echo "Main runner not found: $main_script" >&2
+  exit 1
+fi
+
+bash "$main_script"
