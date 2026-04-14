@@ -1,4 +1,5 @@
 . "$PSScriptRoot/Backup.ps1"
+. "$PSScriptRoot/Config.ps1"
 
 function Restore-CodexBackup {
     param(
@@ -13,22 +14,52 @@ function Restore-CodexBackup {
 
     New-Item -ItemType Directory -Force -Path $CodexDir | Out-Null
 
-    $restored = @()
-    foreach ($file in @('config.toml', 'auth.json')) {
-        $source = Join-Path $BackupPath $file
-        if (Test-Path -LiteralPath $source -PathType Leaf) {
-            Copy-Item -LiteralPath $source -Destination (Join-Path $CodexDir $file) -Force
-            $restored += $file
-        }
+    $configPath = Join-Path $CodexDir 'config.toml'
+    $authPath = Join-Path $CodexDir 'auth.json'
+    $sourceConfigPath = Join-Path $BackupPath 'config.toml'
+    $sourceAuthPath = Join-Path $BackupPath 'auth.json'
+
+    $filesToRestore = @()
+    if (Test-Path -LiteralPath $sourceConfigPath -PathType Leaf) {
+        $filesToRestore += [pscustomobject]@{ Source = $sourceConfigPath; Target = $configPath; Name = 'config.toml' }
+    }
+    if (Test-Path -LiteralPath $sourceAuthPath -PathType Leaf) {
+        $filesToRestore += [pscustomobject]@{ Source = $sourceAuthPath; Target = $authPath; Name = 'auth.json' }
     }
 
-    if ($restored.Count -eq 0) {
+    if ($filesToRestore.Count -eq 0) {
         throw 'Selected backup contains no restorable files.'
     }
 
-    return [pscustomobject]@{
-        backupPath = $BackupPath
-        files      = $restored
+    $tempRoot = New-Item -ItemType Directory -Path ([IO.Path]::Combine([IO.Path]::GetTempPath(), "codex-restore-$([Guid]::NewGuid().ToString('N'))")) -Force
+
+    try {
+        $snapshot = Get-TransactionalSnapshot -TempRoot $tempRoot.FullName -Paths @($configPath, $authPath)
+        foreach ($targetPath in @($configPath, $authPath)) {
+            if ($snapshot[$targetPath].isDirectory) {
+                throw "Restore target is a directory: $targetPath"
+            }
+        }
+
+        foreach ($file in $filesToRestore) {
+            Copy-Item -LiteralPath $file.Source -Destination (Join-Path $tempRoot.FullName $file.Name) -Force
+        }
+
+        try {
+            foreach ($file in $filesToRestore) {
+                Copy-Item -LiteralPath (Join-Path $tempRoot.FullName $file.Name) -Destination $file.Target -Force
+            }
+        } catch {
+            Restore-TransactionalSnapshot -Snapshot $snapshot
+            throw
+        }
+
+        return [pscustomobject]@{
+            backupPath = $BackupPath
+            files      = ($filesToRestore | Select-Object -ExpandProperty Name)
+        }
+    } finally {
+        Remove-Item -LiteralPath $tempRoot.FullName -Recurse -Force -ErrorAction SilentlyContinue
     }
 }
 

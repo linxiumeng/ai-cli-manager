@@ -8,14 +8,46 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/Backup.ps1"
 . "$PSScriptRoot/Restore.ps1"
 
-$Script:QueuedSelections = @($input | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
-$Script:QueuedSelectionIndex = 0
+$Script:QueuedInputs = @($input | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+$Script:QueuedInputIndex = 0
+
+function Get-ProjectRoot {
+    return (Split-Path -Parent $PSScriptRoot)
+}
 
 function Get-CodexDir {
     if ($env:CODEX_HOME) {
         return $env:CODEX_HOME
     }
     return (Join-Path $HOME '.codex')
+}
+
+function Read-InputValue {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Prompt,
+        [string]$Default = ''
+    )
+
+    if ($Script:QueuedInputIndex -lt $Script:QueuedInputs.Count) {
+        $value = $Script:QueuedInputs[$Script:QueuedInputIndex]
+        $Script:QueuedInputIndex += 1
+        return $value.Trim()
+    }
+
+    try {
+        if ([Console]::IsInputRedirected) {
+            return $Default
+        }
+    } catch {
+        return $Default
+    }
+
+    try {
+        return (Read-Host $Prompt)
+    } catch {
+        return $Default
+    }
 }
 
 function Show-MainMenu {
@@ -30,101 +62,147 @@ function Show-MainMenu {
 }
 
 function Read-MenuSelection {
-    if ($Script:QueuedSelectionIndex -lt $Script:QueuedSelections.Count) {
-        $selection = $Script:QueuedSelections[$Script:QueuedSelectionIndex]
-        $Script:QueuedSelectionIndex += 1
-        return $selection.Trim()
-    }
-
-    try {
-        if ([Console]::IsInputRedirected) {
-            return '8'
-        }
-    } catch {
-        return '8'
-    }
-
-    try {
-        return (Read-Host (Get-Message -Key 'PROMPT_SELECT'))
-    } catch {
-        return $null
-    }
+    return (Read-InputValue -Prompt (Get-Message -Key 'PROMPT_SELECT'))
 }
 
-function Test-EndpointConnectivity {
+function Get-EndpointCatalogPath {
+    return (Join-Path (Get-ProjectRoot) 'scripts/data/built_in_nodes.json')
+}
+
+function Get-EndpointCatalog {
+    $catalogPath = Get-EndpointCatalogPath
+    if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf)) {
+        throw "Endpoint catalog missing: $catalogPath"
+    }
+
+    $catalog = Get-Content -LiteralPath $catalogPath -Raw | ConvertFrom-Json -ErrorAction Stop
+    $entries = @($catalog)
+    if ($entries.Count -eq 0) {
+        throw "No endpoints available in catalog: $catalogPath"
+    }
+
+    return ($entries | Sort-Object @{ Expression = { if ($_.isDefault) { 0 } else { 1 } } }, @{ Expression = { [string]$_.id } })
+}
+
+function Get-DefaultEndpointRecord {
+    return (Get-EndpointCatalog | Select-Object -First 1)
+}
+
+function Get-EndpointProbeUri {
     param(
-        [string]$Endpoint = 'https://api.openai.com/v1'
+        [Parameter(Mandatory)]
+        $EndpointRecord
     )
 
+    $baseUrl = [string]$EndpointRecord.baseURL
+    $healthcheckPath = [string]$EndpointRecord.healthcheckPath
+    if ([string]::IsNullOrWhiteSpace($healthcheckPath)) {
+        $healthcheckPath = '/'
+    }
+
+    return ('{0}/{1}' -f $baseUrl.TrimEnd('/'), $healthcheckPath.TrimStart('/'))
+}
+
+function Test-EndpointRecord {
+    param(
+        [Parameter(Mandatory)]
+        $EndpointRecord
+    )
+
+    $uri = Get-EndpointProbeUri -EndpointRecord $EndpointRecord
+    $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+
     try {
-        $request = [System.Net.WebRequest]::Create($Endpoint)
-        $request.Method = 'HEAD'
-        $request.Timeout = 5000
+        $request = [System.Net.HttpWebRequest]::Create($uri)
+        $request.Method = 'GET'
+        $request.Timeout = 8000
+        $request.AllowAutoRedirect = $false
         $response = $request.GetResponse()
         $statusCode = [int]$response.StatusCode
         $response.Close()
-        return [pscustomobject]@{
-            ok       = $true
-            endpoint = $Endpoint
-            status   = $statusCode
-        }
     } catch [System.Net.WebException] {
         if ($_.Exception.Response) {
             $statusCode = [int]$_.Exception.Response.StatusCode
             $_.Exception.Response.Close()
-            return [pscustomobject]@{
-                ok       = $true
-                endpoint = $Endpoint
-                status   = $statusCode
-            }
+        } else {
+            $statusCode = 0
         }
+    } catch {
+        $statusCode = 0
+    } finally {
+        $stopwatch.Stop()
+    }
 
-        return [pscustomobject]@{
-            ok       = $false
-            endpoint = $Endpoint
-            status   = 'network-error'
-        }
+    $ok = ($statusCode -ge 200 -and $statusCode -lt 400)
+    return [pscustomobject]@{
+        name      = [string]$EndpointRecord.displayName
+        baseUrl   = [string]$EndpointRecord.baseURL
+        probeUrl  = $uri
+        ok        = $ok
+        status    = if ($statusCode -eq 0) { 'network-error' } else { [string]$statusCode }
+        latencyMs = [int][Math]::Round($stopwatch.Elapsed.TotalMilliseconds)
     }
 }
 
 function Invoke-ConfigureFlow {
     $codexDir = Get-CodexDir
-    $model = Read-Host 'Model (default: gpt-5.4)'
-    if ([string]::IsNullOrWhiteSpace($model)) {
-        $model = 'gpt-5.4'
-    }
-
-    $endpoint = Read-Host 'Endpoint (default: https://api.openai.com/v1)'
-    if ([string]::IsNullOrWhiteSpace($endpoint)) {
-        $endpoint = 'https://api.openai.com/v1'
-    }
-
-    $apiKey = Read-Host 'API key (leave blank to keep current)'
-    $configPreview = Render-ConfigToml -Model $model -Endpoint $endpoint
-
+    $existingConfig = ''
     $existingAuth = '{}'
+    $configPath = Join-Path $codexDir 'config.toml'
     $authPath = Join-Path $codexDir 'auth.json'
+    $endpointRecord = Get-DefaultEndpointRecord
+    $endpointProbe = Test-EndpointRecord -EndpointRecord $endpointRecord
+
+    if (Test-Path -LiteralPath $configPath -PathType Leaf) {
+        $existingConfig = Get-Content -LiteralPath $configPath -Raw
+    }
     if (Test-Path -LiteralPath $authPath -PathType Leaf) {
         $existingAuth = Get-Content -LiteralPath $authPath -Raw
     }
-    $authPreview = Render-AuthJson -Existing $existingAuth -ApiKey $apiKey
+
+    if ($endpointProbe.ok) {
+        Write-Output "Endpoint check: [OK] $($endpointProbe.name) ($($endpointProbe.baseUrl)) $($endpointProbe.latencyMs)ms"
+    } else {
+        Write-Output "Endpoint check: [FAIL] $($endpointProbe.name) ($($endpointProbe.baseUrl)) status=$($endpointProbe.status)"
+    }
+
+    $selectedModel = Read-InputValue -Prompt 'Model (default: gpt-5.4)' -Default 'gpt-5.4'
+    if ([string]::IsNullOrWhiteSpace($selectedModel)) {
+        $selectedModel = 'gpt-5.4'
+    }
+
+    $selectedEndpoint = [string]$endpointRecord.baseURL
+    $apiKey = Read-InputValue -Prompt 'API key (leave blank to keep current)'
+    $renderedConfig = Render-ConfigToml -Existing $existingConfig -Model $selectedModel -Endpoint $selectedEndpoint
+    $renderedAuth = if ([string]::IsNullOrWhiteSpace($apiKey)) { $existingAuth } else { Render-AuthJson -Existing $existingAuth -ApiKey $apiKey }
 
     Write-Output 'Configuration preview (config.toml):'
-    Write-Output $configPreview
+    Write-Output ($renderedConfig.TrimEnd([char[]]"`r`n"))
     Write-Output 'Configuration preview (auth.json):'
-    Write-Output $authPreview
+    Write-Output $renderedAuth
 
-    $confirmation = Read-Host 'Apply these changes? [y/N]'
+    $confirmation = Read-InputValue -Prompt 'Apply these changes? [y/N]'
     if ($confirmation -notin @('y', 'Y', 'yes', 'YES')) {
         Write-Output 'Configuration update cancelled.'
         return
     }
 
     $backupDir = New-CodexBackup -CodexDir $codexDir -Reason 'before-configure-flow'
-    $written = Write-CodexConfig -CodexDir $codexDir -Model $model -Endpoint $endpoint -ApiKey $apiKey
+    $written = Write-CodexConfig -CodexDir $codexDir -Model $selectedModel -Endpoint $selectedEndpoint -ApiKey $apiKey
     Write-Output "Configuration updated in $codexDir"
     Write-Output "Backup created at $backupDir"
     Write-Output "Wrote $($written.configPath) and $($written.authPath)"
+}
+
+function Invoke-EndpointFlow {
+    $endpointRecord = Get-DefaultEndpointRecord
+    $endpointProbe = Test-EndpointRecord -EndpointRecord $endpointRecord
+
+    if ($endpointProbe.ok) {
+        Write-Output "Endpoint check: [OK] $($endpointProbe.name) ($($endpointProbe.baseUrl)) $($endpointProbe.latencyMs)ms"
+    } else {
+        Write-Output "Endpoint check: [FAIL] $($endpointProbe.name) ($($endpointProbe.baseUrl)) status=$($endpointProbe.status)"
+    }
 }
 
 function Invoke-RestoreFlow {
@@ -141,10 +219,22 @@ function Invoke-RestoreFlow {
         Write-Output "  $($i + 1)) $($backups[$i])"
     }
 
-    $rawSelection = Read-Host 'Select backup number to restore'
+    $rawSelection = Read-InputValue -Prompt 'Select backup number to restore'
     $selection = 0
     if (-not [int]::TryParse($rawSelection, [ref]$selection) -or $selection -lt 1 -or $selection -gt $backups.Count) {
         Write-Output 'Invalid backup selection.'
+        return
+    }
+
+    $firstConfirmation = Read-InputValue -Prompt 'Restore will overwrite local config/auth files. Continue? [y/N]'
+    if ($firstConfirmation -notin @('y', 'Y', 'yes', 'YES')) {
+        Write-Output 'Restore cancelled.'
+        return
+    }
+
+    $secondConfirmation = Read-InputValue -Prompt 'Type RESTORE to confirm restore'
+    if ($secondConfirmation -cne 'RESTORE') {
+        Write-Output 'Restore cancelled.'
         return
     }
 
@@ -179,12 +269,7 @@ while ($true) {
             Invoke-ConfigureFlow
         }
         '3' {
-            $endpointResult = Test-EndpointConnectivity
-            if ($endpointResult.ok) {
-                Write-Output "Endpoint check: [OK] $($endpointResult.endpoint) ($($endpointResult.status))"
-            } else {
-                Write-Output "Endpoint check: [FAIL] $($endpointResult.endpoint)"
-            }
+            Invoke-EndpointFlow
         }
         '4' {
             $backupDir = New-CodexBackup -CodexDir (Get-CodexDir) -Reason 'manual-menu-backup'

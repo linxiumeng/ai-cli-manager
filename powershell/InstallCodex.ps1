@@ -29,15 +29,18 @@ function Ensure-CodexInstalled {
         $env:NPM_CONFIG_PREFIX = Join-Path $HOME '.codex-configurator/npm-global'
     }
 
-    $globalBinDir = Join-Path $env:NPM_CONFIG_PREFIX 'bin'
-    if (-not (Test-Path -LiteralPath $globalBinDir -PathType Container)) {
-        New-Item -ItemType Directory -Path $globalBinDir -Force | Out-Null
+    if (-not (Test-Path -LiteralPath $env:NPM_CONFIG_PREFIX -PathType Container)) {
+        New-Item -ItemType Directory -Path $env:NPM_CONFIG_PREFIX -Force | Out-Null
     }
 
-    if (-not ($env:Path -split ';' | Where-Object { $_ -eq $globalBinDir })) {
-        $env:Path = "$globalBinDir;$($env:Path)"
+    if (-not ($env:Path -split ';' | Where-Object { $_ -eq $env:NPM_CONFIG_PREFIX })) {
+        $env:Path = "$($env:NPM_CONFIG_PREFIX);$($env:Path)"
     }
 
     & npm install -g @openai/codex
+    Update-ProcessPathFromWindowsEnvironment
+    if (-not ($env:Path -split ';' | Where-Object { $_ -eq $env:NPM_CONFIG_PREFIX })) {
+        $env:Path = "$($env:NPM_CONFIG_PREFIX);$($env:Path)"
+    }
     return (Test-CodexInstalled)
 }

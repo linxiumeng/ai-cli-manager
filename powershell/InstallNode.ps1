@@ -1,3 +1,30 @@
+function Update-ProcessPathFromWindowsEnvironment {
+    $segments = New-Object System.Collections.Generic.List[string]
+
+    foreach ($pathValue in @(
+        [Environment]::GetEnvironmentVariable('Path', 'Machine'),
+        [Environment]::GetEnvironmentVariable('Path', 'User'),
+        $env:Path
+    )) {
+        if ([string]::IsNullOrWhiteSpace($pathValue)) {
+            continue
+        }
+
+        foreach ($segment in ($pathValue -split ';')) {
+            if ([string]::IsNullOrWhiteSpace($segment)) {
+                continue
+            }
+            if (-not $segments.Contains($segment)) {
+                [void]$segments.Add($segment)
+            }
+        }
+    }
+
+    if ($segments.Count -gt 0) {
+        $env:Path = $segments -join ';'
+    }
+}
+
 function Test-NodeToolchain {
     $nodeCommand = Get-Command node -ErrorAction SilentlyContinue
     $npmCommand = Get-Command npm -ErrorAction SilentlyContinue
@@ -28,5 +55,6 @@ function Install-NodeUserSpace {
         return $false
     }
 
+    Update-ProcessPathFromWindowsEnvironment
     return (Test-NodeToolchain)
 }
