@@ -46,3 +46,29 @@ set_language "en_US"
 init_language
 
 assert_eq "zh_CN" "$CURRENT_LANGUAGE" "init_language should restore saved language"
+
+cat > "$STATE_FILE" <<'EOF'
+{
+  "metadata": {
+    "language": "en_US"
+  },
+  "language": "zh_CN"
+}
+EOF
+
+assert_eq "zh_CN" "$(load_saved_language)" "load_saved_language should read only top-level language"
+
+cat > "$STATE_FILE" <<'EOF'
+{
+  "language": "en_US",
+  "theme": "dark",
+  "metadata": {
+    "language": "en_US"
+  }
+}
+EOF
+
+set_language "zh_CN"
+save_language_preference
+
+assert_eq "dark" "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["theme"])' "$STATE_FILE")" "save_language_preference should preserve unrelated top-level fields"

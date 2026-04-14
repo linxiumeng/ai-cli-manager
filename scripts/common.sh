@@ -56,14 +56,54 @@ save_language_preference() {
   fi
 
   ensure_state_root
-  printf '{\n  "language": "%s"\n}\n' "$language_to_save" > "$STATE_FILE"
+  python3 - "$STATE_FILE" "$language_to_save" <<'PY'
+import json
+import os
+import sys
+
+state_file = sys.argv[1]
+language = sys.argv[2]
+state = {}
+
+if os.path.exists(state_file):
+    try:
+        with open(state_file, "r", encoding="utf-8") as handle:
+            loaded = json.load(handle)
+        if isinstance(loaded, dict):
+            state = loaded
+    except Exception:
+        state = {}
+
+state["language"] = language
+
+with open(state_file, "w", encoding="utf-8") as handle:
+    json.dump(state, handle, indent=2, ensure_ascii=False)
+    handle.write("\n")
+PY
 }
 
 load_saved_language() {
   local saved=""
 
   if [[ -f "$STATE_FILE" ]]; then
-    saved="$(sed -n 's/.*"language"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$STATE_FILE" | head -n 1)"
+    saved="$(python3 - "$STATE_FILE" <<'PY'
+import json
+import sys
+
+state_file = sys.argv[1]
+
+try:
+    with open(state_file, "r", encoding="utf-8") as handle:
+        loaded = json.load(handle)
+except Exception:
+    sys.exit(0)
+
+if isinstance(loaded, dict):
+    language = loaded.get("language")
+    if isinstance(language, str):
+        print(language)
+PY
+)"
     case "$saved" in
       en_US|zh_CN)
         printf '%s\n' "$saved"
