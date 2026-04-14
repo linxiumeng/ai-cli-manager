@@ -74,6 +74,7 @@ $InstallCodexScript = Join-Path $Root 'powershell/InstallCodex.ps1'
 $Output = "8`n" | & $MainScript | Out-String
 Assert-Contains -Haystack $Output -Needle 'Welcome|欢迎' -Message 'PowerShell main menu did not print a welcome banner'
 
+. $MainScript
 . $ConfigScript
 . $RestoreScript
 
@@ -191,7 +192,21 @@ if ($InstallCodexSource -match "Join-Path \$env:NPM_CONFIG_PREFIX 'bin'") {
     throw 'InstallCodex.ps1 should not add prefix\\bin to PATH on Windows'
 }
 
-Assert-Contains -Haystack $MainSource -Needle 'scripts/data/built_in_nodes\.json' -Message 'Main.ps1 should load the built-in endpoint catalog'
-Assert-Contains -Haystack $MainSource -Needle 'healthcheckPath' -Message 'Main.ps1 should use the healthcheckPath from the endpoint catalog'
-Assert-Contains -Haystack $MainSource -Needle 'ConvertFrom-Json' -Message 'Main.ps1 should parse the built-in endpoint catalog as JSON'
-Assert-Contains -Haystack $MainSource -Needle '\$statusCode -ge 200 -and \$statusCode -lt 400' -Message 'Main.ps1 should only treat 2xx/3xx responses as success'
+$CatalogPath = Get-EndpointCatalogPath
+Assert-True -Condition (Test-Path -LiteralPath $CatalogPath -PathType Leaf) -Message 'Endpoint catalog path should resolve to an existing file'
+Assert-Contains -Haystack $CatalogPath -Needle 'scripts[/\\]data[/\\]built_in_nodes\.json$' -Message 'Endpoint catalog path should point at scripts/data/built_in_nodes.json'
+
+$Catalog = Get-EndpointCatalog
+Assert-True -Condition ($Catalog.Count -ge 1) -Message 'Get-EndpointCatalog should load at least one built-in endpoint'
+
+$DefaultEndpoint = Select-DefaultEndpointRecord -Catalog $Catalog
+Assert-True -Condition ([bool]$DefaultEndpoint.isDefault) -Message 'Select-DefaultEndpointRecord should choose the default endpoint first'
+Assert-True -Condition ([string]$DefaultEndpoint.id -eq 'primary') -Message 'The current built-in default endpoint should be the primary node'
+
+$ProbeUrl = Get-EndpointProbeUri -EndpointRecord $DefaultEndpoint
+Assert-True -Condition ($ProbeUrl -eq 'https://dev.leapmotor.work/ai_api/v1/health') -Message 'Get-EndpointProbeUri should combine baseURL and healthcheckPath correctly'
+
+Assert-True -Condition (Test-EndpointStatusIsSuccess -StatusCode 200) -Message '2xx status codes should be classified as success'
+Assert-True -Condition (Test-EndpointStatusIsSuccess -StatusCode 302) -Message '3xx status codes should be classified as success'
+Assert-True -Condition (-not (Test-EndpointStatusIsSuccess -StatusCode 199)) -Message 'Status codes below 200 should not be classified as success'
+Assert-True -Condition (-not (Test-EndpointStatusIsSuccess -StatusCode 400)) -Message '4xx status codes should not be classified as success'

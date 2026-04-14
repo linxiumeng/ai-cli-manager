@@ -69,8 +69,12 @@ function Get-EndpointCatalogPath {
     return (Join-Path (Get-ProjectRoot) 'scripts/data/built_in_nodes.json')
 }
 
-function Get-EndpointCatalog {
-    $catalogPath = Get-EndpointCatalogPath
+function Load-EndpointCatalogFromPath {
+    param(
+        [Parameter(Mandatory)]
+        [string]$CatalogPath
+    )
+
     if (-not (Test-Path -LiteralPath $catalogPath -PathType Leaf)) {
         throw "Endpoint catalog missing: $catalogPath"
     }
@@ -84,8 +88,21 @@ function Get-EndpointCatalog {
     return ($entries | Sort-Object @{ Expression = { if ($_.isDefault) { 0 } else { 1 } } }, @{ Expression = { [string]$_.id } })
 }
 
+function Get-EndpointCatalog {
+    return (Load-EndpointCatalogFromPath -CatalogPath (Get-EndpointCatalogPath))
+}
+
+function Select-DefaultEndpointRecord {
+    param(
+        [Parameter(Mandatory)]
+        [object[]]$Catalog
+    )
+
+    return ($Catalog | Select-Object -First 1)
+}
+
 function Get-DefaultEndpointRecord {
-    return (Get-EndpointCatalog | Select-Object -First 1)
+    return (Select-DefaultEndpointRecord -Catalog (Get-EndpointCatalog))
 }
 
 function Get-EndpointProbeUri {
@@ -101,6 +118,15 @@ function Get-EndpointProbeUri {
     }
 
     return ('{0}/{1}' -f $baseUrl.TrimEnd('/'), $healthcheckPath.TrimStart('/'))
+}
+
+function Test-EndpointStatusIsSuccess {
+    param(
+        [Parameter(Mandatory)]
+        [int]$StatusCode
+    )
+
+    return ($StatusCode -ge 200 -and $StatusCode -lt 400)
 }
 
 function Test-EndpointRecord {
@@ -133,7 +159,7 @@ function Test-EndpointRecord {
         $stopwatch.Stop()
     }
 
-    $ok = ($statusCode -ge 200 -and $statusCode -lt 400)
+    $ok = Test-EndpointStatusIsSuccess -StatusCode $statusCode
     return [pscustomobject]@{
         name      = [string]$EndpointRecord.displayName
         baseUrl   = [string]$EndpointRecord.baseURL
@@ -249,55 +275,61 @@ function Show-EnvironmentSummary {
     }
 }
 
-Initialize-Language
+function Invoke-Main {
+    Initialize-Language
 
-while ($true) {
-    Write-Output (Get-Message -Key 'WELCOME')
-    Show-MainMenu
+    while ($true) {
+        Write-Output (Get-Message -Key 'WELCOME')
+        Show-MainMenu
 
-    $selection = Read-MenuSelection
-    if ([string]::IsNullOrWhiteSpace($selection)) {
-        break
-    }
-
-    switch ($selection.Trim()) {
-        '1' {
-            Ensure-CodexInstalled | Out-Null
-            Write-Output 'Codex installation check completed.'
-        }
-        '2' {
-            Invoke-ConfigureFlow
-        }
-        '3' {
-            Invoke-EndpointFlow
-        }
-        '4' {
-            $backupDir = New-CodexBackup -CodexDir (Get-CodexDir) -Reason 'manual-menu-backup'
-            Write-Output "Backup created at $backupDir"
-        }
-        '5' {
-            Invoke-RestoreFlow
-        }
-        '6' {
-            if ($Script:CurrentLanguage -eq 'zh_CN') {
-                Set-Language -Language 'en_US'
-            } else {
-                Set-Language -Language 'zh_CN'
-            }
-            Save-LanguagePreference
-            Write-Output "Language switched to $Script:CurrentLanguage"
-        }
-        '7' {
-            Show-EnvironmentSummary
-        }
-        '8' {
-            Write-Output (Get-Message -Key 'MENU_EXIT')
+        $selection = Read-MenuSelection
+        if ([string]::IsNullOrWhiteSpace($selection)) {
             break
         }
-        default {
-            Write-Output "Invalid selection: $selection"
-        }
-    }
 
-    Write-Output ''
+        switch ($selection.Trim()) {
+            '1' {
+                Ensure-CodexInstalled | Out-Null
+                Write-Output 'Codex installation check completed.'
+            }
+            '2' {
+                Invoke-ConfigureFlow
+            }
+            '3' {
+                Invoke-EndpointFlow
+            }
+            '4' {
+                $backupDir = New-CodexBackup -CodexDir (Get-CodexDir) -Reason 'manual-menu-backup'
+                Write-Output "Backup created at $backupDir"
+            }
+            '5' {
+                Invoke-RestoreFlow
+            }
+            '6' {
+                if ($Script:CurrentLanguage -eq 'zh_CN') {
+                    Set-Language -Language 'en_US'
+                } else {
+                    Set-Language -Language 'zh_CN'
+                }
+                Save-LanguagePreference
+                Write-Output "Language switched to $Script:CurrentLanguage"
+            }
+            '7' {
+                Show-EnvironmentSummary
+            }
+            '8' {
+                Write-Output (Get-Message -Key 'MENU_EXIT')
+                break
+            }
+            default {
+                Write-Output "Invalid selection: $selection"
+            }
+        }
+
+        Write-Output ''
+    }
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    Invoke-Main
 }
