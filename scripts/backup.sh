@@ -9,9 +9,10 @@ create_backup() {
   local codex_dir="$1"
   local reason="$2"
   local backup_root="${3:-${HOME}/.codex-configurator/backups}"
-  local backup_dir="$backup_root/$(timestamp_utc)"
+  local backup_dir=""
 
-  mkdir -p "$backup_dir"
+  mkdir -p "$backup_root"
+  backup_dir="$(mktemp -d "$backup_root/$(timestamp_utc)-XXXXXX")"
 
   if [[ -f "$codex_dir/config.toml" ]]; then
     cp "$codex_dir/config.toml" "$backup_dir/config.toml"
