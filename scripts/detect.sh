@@ -12,7 +12,9 @@ command_state() {
 }
 
 codex_dir_state() {
-  if [[ -d "${HOME}/.codex" ]]; then
+  local codex_dir="${CODEX_HOME:-${HOME}/.codex}"
+
+  if [[ -d "$codex_dir" ]]; then
     printf '%s\n' "present"
   else
     printf '%s\n' "missing"

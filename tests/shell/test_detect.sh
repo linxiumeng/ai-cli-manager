@@ -10,7 +10,11 @@ temp_root="$(mktemp -d)"
 trap 'rm -rf "$temp_root"' EXIT
 
 fake_bin="$temp_root/bin"
+fake_home="$temp_root/home"
+fake_codex_home="$temp_root/custom-codex"
 mkdir -p "$fake_bin"
+mkdir -p "$fake_home"
+mkdir -p "$fake_codex_home"
 
 for command_name in codex node npm; do
   cat > "$fake_bin/$command_name" <<'EOF'
@@ -21,8 +25,24 @@ EOF
 done
 
 PATH="$fake_bin:$PATH"
+HOME="$fake_home"
+CODEX_HOME="$fake_codex_home"
 output="$(collect_environment_summary)"
 
+assert_contains "$output" "os=" "environment summary should include OS"
+assert_contains "$output" "arch=" "environment summary should include architecture"
+assert_contains "$output" "shell=" "environment summary should include shell"
 assert_contains "$output" "codex=present" "environment summary should detect codex"
 assert_contains "$output" "node=present" "environment summary should detect node"
 assert_contains "$output" "npm=present" "environment summary should detect npm"
+assert_contains "$output" "codex_dir=present" "environment summary should detect Codex home"
+
+STATE_ROOT="$temp_root/state"
+STATE_FILE="$STATE_ROOT/state.json"
+
+set_language "zh_CN"
+save_language_preference
+set_language "en_US"
+init_language
+
+assert_eq "zh_CN" "$CURRENT_LANGUAGE" "init_language should restore saved language"

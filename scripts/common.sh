@@ -49,13 +49,26 @@ set_language() {
 }
 
 save_language_preference() {
+  local language_to_save="$CURRENT_LANGUAGE"
+
+  if [[ -z "$language_to_save" ]]; then
+    language_to_save="$(detect_default_language)"
+  fi
+
   ensure_state_root
-  printf '{\n  "language": "%s"\n}\n' "$CURRENT_LANGUAGE" > "$STATE_FILE"
+  printf '{\n  "language": "%s"\n}\n' "$language_to_save" > "$STATE_FILE"
 }
 
 load_saved_language() {
+  local saved=""
+
   if [[ -f "$STATE_FILE" ]]; then
-    sed -n 's/.*"language"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$STATE_FILE" | head -n 1
+    saved="$(sed -n 's/.*"language"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$STATE_FILE" | head -n 1)"
+    case "$saved" in
+      en_US|zh_CN)
+        printf '%s\n' "$saved"
+        ;;
+    esac
   fi
 }
 
