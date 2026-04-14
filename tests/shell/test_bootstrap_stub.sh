@@ -25,3 +25,28 @@ set -e
 
 [[ $empty_run_status -ne 0 ]] || fail "test runner should fail when no shell tests are present"
 assert_contains "$empty_run_output" "No shell tests found" "test runner should explain empty shell test failure"
+
+runner_root="$(mktemp -d)"
+trap 'rm -rf "$temp_root" "$runner_root"' EXIT
+mkdir -p "$runner_root/bootstrap" "$runner_root/tests/shell" "$runner_root/tests/powershell"
+cp "$ROOT_DIR/bootstrap/install.ps1" "$runner_root/bootstrap/install.ps1"
+cp "$ROOT_DIR/tests/run.sh" "$runner_root/tests/run.sh"
+cp "$ROOT_DIR/tests/powershell/test_bootstrap_stub.ps1" "$runner_root/tests/powershell/test_bootstrap_stub.ps1"
+cat > "$runner_root/tests/shell/test_dummy.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+echo "dummy shell test"
+EOF
+chmod +x "$runner_root/tests/run.sh" "$runner_root/tests/shell/test_dummy.sh"
+
+set +e
+runner_output="$(cd "$runner_root" && ./tests/run.sh 2>&1)"
+runner_status=$?
+set -e
+
+[[ $runner_status -eq 0 ]] || fail "task 1 test runner should pass in the project scaffold"
+if command -v pwsh >/dev/null 2>&1 || command -v powershell >/dev/null 2>&1; then
+  assert_contains "$runner_output" "Running test_bootstrap_stub.ps1" "test runner should execute PowerShell smoke tests when available"
+else
+  assert_contains "$runner_output" "Skipping PowerShell smoke tests" "test runner should explain when PowerShell smoke tests are skipped"
+fi
