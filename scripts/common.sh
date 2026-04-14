@@ -6,6 +6,14 @@ STATE_ROOT="${HOME}/.codex-configurator"
 STATE_FILE="$STATE_ROOT/state.json"
 CURRENT_LANGUAGE=""
 
+clear_translation_variables() {
+  local variable_name=""
+
+  while IFS= read -r variable_name; do
+    unset "$variable_name"
+  done < <(compgen -A variable MSG_ || true)
+}
+
 ensure_state_root() {
   mkdir -p "$STATE_ROOT"
 }
@@ -22,13 +30,19 @@ detect_default_language() {
 
 set_language() {
   local requested="${1:-}"
-  local lang_file="$PROJECT_ROOT/scripts/i18n/${requested}.sh"
+  local resolved="en_US"
+  local lang_file=""
 
-  if [[ ! -f "$lang_file" ]]; then
-    lang_file="$PROJECT_ROOT/scripts/i18n/en_US.sh"
-  fi
+  case "$requested" in
+    zh_CN|en_US)
+      resolved="$requested"
+      ;;
+  esac
 
-  CURRENT_LANGUAGE="$(basename "$lang_file" .sh)"
+  lang_file="$PROJECT_ROOT/scripts/i18n/${resolved}.sh"
+
+  clear_translation_variables
+  CURRENT_LANGUAGE="$resolved"
 
   # shellcheck disable=SC1090
   source "$lang_file"
