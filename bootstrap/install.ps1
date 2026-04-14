@@ -13,5 +13,5 @@ if ($scriptRoot) {
     $ProjectRoot = (Get-Location).Path
 }
 
-Write-Host "Bootstrap ready"
-Write-Host "Project root: $ProjectRoot"
+Write-Output "Bootstrap ready"
+Write-Output "Project root: $ProjectRoot"
