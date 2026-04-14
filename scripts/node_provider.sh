@@ -11,7 +11,13 @@ import sys
 with open(sys.argv[1], "r", encoding="utf-8") as handle:
     data = json.load(handle)
 
-for item in data:
+for item in sorted(
+    data,
+    key=lambda item: (
+        0 if item.get("isDefault") else 1,
+        str(item.get("id", "")),
+    ),
+):
     is_default = 1 if item.get("isDefault") else 0
     print(
         f'{item["id"]}|{item["displayName"]}|{item["baseURL"]}|{item["healthcheckPath"]}|{is_default}'
@@ -25,8 +31,16 @@ test_endpoint() {
   local path="$3"
   local auth_header="${4:-}"
   local priority_score="${5:-0}"
+  local connect_timeout="${NODE_PROVIDER_CONNECT_TIMEOUT:-3}"
+  local max_time="${NODE_PROVIDER_MAX_TIME:-8}"
   local url="${base_url%/}/${path#/}"
-  local curl_args=(-sS -o /tmp/codex-configurator-endpoint.out -w '%{http_code} %{time_total}')
+  local curl_args=(
+    -sS
+    --connect-timeout "$connect_timeout"
+    --max-time "$max_time"
+    -o /dev/null
+    -w '%{http_code} %{time_total}'
+  )
   local http_code="000"
   local time_total="999.999"
   local ok_flag="0"
@@ -35,7 +49,7 @@ test_endpoint() {
 
   [[ -n "$auth_header" ]] && curl_args+=(-H "Authorization: Bearer $auth_header")
 
-  if result="$(curl "${curl_args[@]}" "$url" 2>/tmp/codex-configurator-endpoint.err)"; then
+  if result="$(curl "${curl_args[@]}" "$url" 2>/dev/null)"; then
     read -r http_code time_total <<<"$result"
   fi
 
