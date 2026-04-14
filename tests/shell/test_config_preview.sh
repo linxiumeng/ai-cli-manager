@@ -42,6 +42,9 @@ cat > "$fake_bin/cp" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ "${FAIL_ON_BASENAME:-}" == "${1##*/}" ]]; then
+  if [[ "${FAIL_WRITE_PARTIAL:-}" == "1" ]]; then
+    printf 'PARTIAL_WRITE\n' > "$2"
+  fi
   exit 1
 fi
 "$REAL_CP" "$@"
@@ -57,7 +60,7 @@ auth_after_failure="$(cat "$codex_dir/auth.json")"
 assert_contains "$config_after_failure" 'model = "old-model"' "write_config_files should roll back config when auth write fails"
 assert_contains "$auth_after_failure" '"apiKey":"old-auth"' "write_config_files should roll back auth when auth write fails"
 
-if REAL_CP="$real_cp" FAIL_ON_BASENAME="config.toml.new" PATH="$fake_bin:$PATH" write_config_files "$codex_dir" 'model = "first-write-model"' '{"apiKey":"first-write-auth"}' >/dev/null 2>&1; then
+if REAL_CP="$real_cp" FAIL_ON_BASENAME="config.toml.new" FAIL_WRITE_PARTIAL="1" PATH="$fake_bin:$PATH" write_config_files "$codex_dir" 'model = "first-write-model"' '{"apiKey":"first-write-auth"}' >/dev/null 2>&1; then
   fail "write_config_files should fail when config write fails"
 fi
 
