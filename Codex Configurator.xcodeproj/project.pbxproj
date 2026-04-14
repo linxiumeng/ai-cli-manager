@@ -1,0 +1,724 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		122179E179218973747E6D40 /* CodexInstallService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E092F9D0A6AE82458FE3F36 /* CodexInstallService.swift */; };
+		159F4CC46CF51E4BD71CB8E4 /* CodexConfigService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFD41CB508224D0F4A1D65E0 /* CodexConfigService.swift */; };
+		295A88C16D16CEF8077C39F4 /* BackupBrowserSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B01C059B66E03C5E35A05B /* BackupBrowserSheet.swift */; };
+		330F71C26BEF09B6D2A2F886 /* CodexConfigServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE773B7162259DE4938309FF /* CodexConfigServiceTests.swift */; };
+		376CD5E0DD8F5EC5CAB66C87 /* AuthValidationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC46A3C80661D03F952B86FF /* AuthValidationService.swift */; };
+		38F4154B989ED0CCB8E57146 /* AppStateFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8E92B5565FF5DD6597F6DFE /* AppStateFlowTests.swift */; };
+		425B15E28C70C99D45BDC9E6 /* ModelLoadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA4D208B5A7627922201E179 /* ModelLoadingTests.swift */; };
+		4501BFECE89277B4E74FB073 /* ConfigurationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1571B46FE26EBFAB48F215AE /* ConfigurationView.swift */; };
+		4D586F9765652EE6109A3527 /* CompletionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0E0D709AC1D4FEE86AAD900 /* CompletionView.swift */; };
+		5FB40B469B817F21D5CFE21D /* CodexMacConfiguratorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBDA53A029DE61308FA4CDB2 /* CodexMacConfiguratorUITests.swift */; };
+		6429B554FC45D0B9BAB462CF /* CodexMacConfiguratorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E2941DC08DF32527F80E629 /* CodexMacConfiguratorApp.swift */; };
+		65F00EEF2B9CD28E4A7C3BAC /* ConfigPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3628044680F04628C77EA735 /* ConfigPreview.swift */; };
+		69C68FB7EAB7FDAB321B754F /* CodexInstallServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CA8A15C7433D096FDCE10E1 /* CodexInstallServiceTests.swift */; };
+		7544DC72FE534C30FE5A43CE /* RestorePreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE870761AB8A5E34FB11C981 /* RestorePreview.swift */; };
+		86D389382508FB17E5EFC2E1 /* InstallCodexView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5BE2F05BF7B9C010156585E /* InstallCodexView.swift */; };
+		91E6DA178FA52C6945575D02 /* AuthValidationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 140DCA6B550EA287BE3B457B /* AuthValidationServiceTests.swift */; };
+		950E53DC4D8580433C6608A1 /* BackupRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B4C9567CBC050F00F0374B08 /* BackupRecord.swift */; };
+		961018FEE35A440C4D721180 /* NodeTestServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C06BD28301084E19D6043F61 /* NodeTestServiceTests.swift */; };
+		99F7A12F7D33DE0D4847D3A3 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F84D7427244774CF33EFFE9 /* RootView.swift */; };
+		9C1AB5585774BB4B5466A90A /* BuiltInNodes.json in Resources */ = {isa = PBXBuildFile; fileRef = A823F167B7BA1EBADE8CEDC7 /* BuiltInNodes.json */; };
+		9D4C700EBC7C77955B585139 /* NodeBenchmarkResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = 148FC4049360B26E023B361D /* NodeBenchmarkResult.swift */; };
+		A7397D1D4C48B3E8AAA7E2E9 /* StepSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8A3469DD129D1A6073960E1 /* StepSidebar.swift */; };
+		AE3E3956C2346F6ACAB57E62 /* AppStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A33119AF235356B0A4F25C3 /* AppStep.swift */; };
+		B11A69180B3A107496A92A52 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EB5AE06BA6B5BEEBD1556AC /* WelcomeView.swift */; };
+		B22F37D52DCEA0CF3BD9478F /* Bundle+ModuleCompatible.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08F795895653C6A830BC0A09 /* Bundle+ModuleCompatible.swift */; };
+		B9205B0BEE0DDFAE387B983C /* DetectionPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DE6A462A55191184A638CEC /* DetectionPreviewView.swift */; };
+		BAF5321E2EDE7F2F2E54C27D /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B655644D2B996B3EE23D0D82 /* AppState.swift */; };
+		BED2B95966CAB7AD6F1DEE54 /* CodexStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A4A9BB5BD405C0BB123DC08 /* CodexStatus.swift */; };
+		C1C719798B6F04286D6163A0 /* BackupServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B6EAAFF68D47E51D2D919DD /* BackupServiceTests.swift */; };
+		D4A4EA6F8A3D204264B0596B /* StatusCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 824D7A0043863F3CB804566F /* StatusCard.swift */; };
+		DACEA946F671E081B3E7B596 /* NodeCandidate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 055BEFD5E2E22ECE97B06815 /* NodeCandidate.swift */; };
+		DCCAD28D92D02755399B667F /* CodexMacConfiguratorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7F25CC4CC150E404109A53 /* CodexMacConfiguratorTests.swift */; };
+		E3E30F3F3CA84ADD1195E469 /* BackupService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5FA6B0D4CD3B0B927FACAF1 /* BackupService.swift */; };
+		E791EE0E084171FC2AF354C7 /* NodeTestService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 161060982801BCA60922DF1E /* NodeTestService.swift */; };
+		F07B6CD3BDF9CCCD5E1E701D /* InstallProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01B9F3540404F74DE79C7D3E /* InstallProgress.swift */; };
+		F21FF2DF5FAE250534635663 /* PreviewService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40F644DB6D0DF5E853E6D5B8 /* PreviewService.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		11C5031BDB5BAE0D4287E01B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C06BCBBE38E578114709423C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0031EC6B6FFBA84ABB57A420;
+			remoteInfo = "Codex Configurator";
+		};
+		211578A3046BD40E4504C338 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C06BCBBE38E578114709423C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0031EC6B6FFBA84ABB57A420;
+			remoteInfo = "Codex Configurator";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		01B9F3540404F74DE79C7D3E /* InstallProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallProgress.swift; sourceTree = "<group>"; };
+		055BEFD5E2E22ECE97B06815 /* NodeCandidate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeCandidate.swift; sourceTree = "<group>"; };
+		08F795895653C6A830BC0A09 /* Bundle+ModuleCompatible.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Bundle+ModuleCompatible.swift"; sourceTree = "<group>"; };
+		140DCA6B550EA287BE3B457B /* AuthValidationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthValidationServiceTests.swift; sourceTree = "<group>"; };
+		148FC4049360B26E023B361D /* NodeBenchmarkResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeBenchmarkResult.swift; sourceTree = "<group>"; };
+		1571B46FE26EBFAB48F215AE /* ConfigurationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationView.swift; sourceTree = "<group>"; };
+		161060982801BCA60922DF1E /* NodeTestService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeTestService.swift; sourceTree = "<group>"; };
+		3628044680F04628C77EA735 /* ConfigPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigPreview.swift; sourceTree = "<group>"; };
+		3A33119AF235356B0A4F25C3 /* AppStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStep.swift; sourceTree = "<group>"; };
+		3A4A9BB5BD405C0BB123DC08 /* CodexStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexStatus.swift; sourceTree = "<group>"; };
+		3EB5AE06BA6B5BEEBD1556AC /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
+		40F644DB6D0DF5E853E6D5B8 /* PreviewService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewService.swift; sourceTree = "<group>"; };
+		5B6EAAFF68D47E51D2D919DD /* BackupServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupServiceTests.swift; sourceTree = "<group>"; };
+		6CA8A15C7433D096FDCE10E1 /* CodexInstallServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexInstallServiceTests.swift; sourceTree = "<group>"; };
+		7DE6A462A55191184A638CEC /* DetectionPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetectionPreviewView.swift; sourceTree = "<group>"; };
+		7DFC440C823D080085E98FF5 /* Codex ConfiguratorUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Codex ConfiguratorUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		824D7A0043863F3CB804566F /* StatusCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusCard.swift; sourceTree = "<group>"; };
+		84B7CA8556F33EA77B868EA2 /* Codex Configurator.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Codex Configurator.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		8F84D7427244774CF33EFFE9 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		9E092F9D0A6AE82458FE3F36 /* CodexInstallService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexInstallService.swift; sourceTree = "<group>"; };
+		9E2941DC08DF32527F80E629 /* CodexMacConfiguratorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexMacConfiguratorApp.swift; sourceTree = "<group>"; };
+		A823F167B7BA1EBADE8CEDC7 /* BuiltInNodes.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = BuiltInNodes.json; sourceTree = "<group>"; };
+		A8A3469DD129D1A6073960E1 /* StepSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StepSidebar.swift; sourceTree = "<group>"; };
+		AC46A3C80661D03F952B86FF /* AuthValidationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthValidationService.swift; sourceTree = "<group>"; };
+		AE71352D136BB57C3DE8316C /* Codex ConfiguratorTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Codex ConfiguratorTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		B4C9567CBC050F00F0374B08 /* BackupRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupRecord.swift; sourceTree = "<group>"; };
+		B655644D2B996B3EE23D0D82 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		BBDA53A029DE61308FA4CDB2 /* CodexMacConfiguratorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexMacConfiguratorUITests.swift; sourceTree = "<group>"; };
+		BFD41CB508224D0F4A1D65E0 /* CodexConfigService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexConfigService.swift; sourceTree = "<group>"; };
+		C06BD28301084E19D6043F61 /* NodeTestServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeTestServiceTests.swift; sourceTree = "<group>"; };
+		C0E0D709AC1D4FEE86AAD900 /* CompletionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionView.swift; sourceTree = "<group>"; };
+		CA4D208B5A7627922201E179 /* ModelLoadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelLoadingTests.swift; sourceTree = "<group>"; };
+		CD7F25CC4CC150E404109A53 /* CodexMacConfiguratorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexMacConfiguratorTests.swift; sourceTree = "<group>"; };
+		CE773B7162259DE4938309FF /* CodexConfigServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodexConfigServiceTests.swift; sourceTree = "<group>"; };
+		E5BE2F05BF7B9C010156585E /* InstallCodexView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallCodexView.swift; sourceTree = "<group>"; };
+		E5FA6B0D4CD3B0B927FACAF1 /* BackupService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupService.swift; sourceTree = "<group>"; };
+		E8E92B5565FF5DD6597F6DFE /* AppStateFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStateFlowTests.swift; sourceTree = "<group>"; };
+		EE870761AB8A5E34FB11C981 /* RestorePreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RestorePreview.swift; sourceTree = "<group>"; };
+		F1B01C059B66E03C5E35A05B /* BackupBrowserSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupBrowserSheet.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1C97310F117142C37BAE5200 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				AC46A3C80661D03F952B86FF /* AuthValidationService.swift */,
+				E5FA6B0D4CD3B0B927FACAF1 /* BackupService.swift */,
+				BFD41CB508224D0F4A1D65E0 /* CodexConfigService.swift */,
+				9E092F9D0A6AE82458FE3F36 /* CodexInstallService.swift */,
+				161060982801BCA60922DF1E /* NodeTestService.swift */,
+				40F644DB6D0DF5E853E6D5B8 /* PreviewService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		267DDB772959252F31A6BC8C /* Configure */ = {
+			isa = PBXGroup;
+			children = (
+				1571B46FE26EBFAB48F215AE /* ConfigurationView.swift */,
+			);
+			path = Configure;
+			sourceTree = "<group>";
+		};
+		3340D1684A3EA9D1B2261165 /* CodexMacConfiguratorUITests */ = {
+			isa = PBXGroup;
+			children = (
+				BBDA53A029DE61308FA4CDB2 /* CodexMacConfiguratorUITests.swift */,
+			);
+			path = CodexMacConfiguratorUITests;
+			sourceTree = "<group>";
+		};
+		492EE3883F00408993E07EFE /* Preview */ = {
+			isa = PBXGroup;
+			children = (
+				7DE6A462A55191184A638CEC /* DetectionPreviewView.swift */,
+			);
+			path = Preview;
+			sourceTree = "<group>";
+		};
+		4F4BEA6E8AC7F367DC26909C /* Completion */ = {
+			isa = PBXGroup;
+			children = (
+				C0E0D709AC1D4FEE86AAD900 /* CompletionView.swift */,
+			);
+			path = Completion;
+			sourceTree = "<group>";
+		};
+		5B52355FF6887A16EDBE5788 /* CodexMacConfiguratorTests */ = {
+			isa = PBXGroup;
+			children = (
+				E8E92B5565FF5DD6597F6DFE /* AppStateFlowTests.swift */,
+				140DCA6B550EA287BE3B457B /* AuthValidationServiceTests.swift */,
+				5B6EAAFF68D47E51D2D919DD /* BackupServiceTests.swift */,
+				CE773B7162259DE4938309FF /* CodexConfigServiceTests.swift */,
+				6CA8A15C7433D096FDCE10E1 /* CodexInstallServiceTests.swift */,
+				CD7F25CC4CC150E404109A53 /* CodexMacConfiguratorTests.swift */,
+				CA4D208B5A7627922201E179 /* ModelLoadingTests.swift */,
+				C06BD28301084E19D6043F61 /* NodeTestServiceTests.swift */,
+			);
+			path = CodexMacConfiguratorTests;
+			sourceTree = "<group>";
+		};
+		5E72B5CE2D2F16A765270681 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				8F84D7427244774CF33EFFE9 /* RootView.swift */,
+				9AA06F0FEF769322268F5AAC /* Backups */,
+				4F4BEA6E8AC7F367DC26909C /* Completion */,
+				267DDB772959252F31A6BC8C /* Configure */,
+				6BDD6B1259E3FA47A6B95E39 /* Install */,
+				492EE3883F00408993E07EFE /* Preview */,
+				B6E2A2C793C0808C82442FB9 /* Shared */,
+				DA65B8CB0BDF1D651530C753 /* Welcome */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		68DF3E128F109576F91591AC /* App */ = {
+			isa = PBXGroup;
+			children = (
+				B655644D2B996B3EE23D0D82 /* AppState.swift */,
+				3A33119AF235356B0A4F25C3 /* AppStep.swift */,
+				9E2941DC08DF32527F80E629 /* CodexMacConfiguratorApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		6BDD6B1259E3FA47A6B95E39 /* Install */ = {
+			isa = PBXGroup;
+			children = (
+				E5BE2F05BF7B9C010156585E /* InstallCodexView.swift */,
+			);
+			path = Install;
+			sourceTree = "<group>";
+		};
+		9AA06F0FEF769322268F5AAC /* Backups */ = {
+			isa = PBXGroup;
+			children = (
+				F1B01C059B66E03C5E35A05B /* BackupBrowserSheet.swift */,
+			);
+			path = Backups;
+			sourceTree = "<group>";
+		};
+		B0F6E754FB7869439C5F3E8B /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				B4C9567CBC050F00F0374B08 /* BackupRecord.swift */,
+				08F795895653C6A830BC0A09 /* Bundle+ModuleCompatible.swift */,
+				3A4A9BB5BD405C0BB123DC08 /* CodexStatus.swift */,
+				3628044680F04628C77EA735 /* ConfigPreview.swift */,
+				01B9F3540404F74DE79C7D3E /* InstallProgress.swift */,
+				148FC4049360B26E023B361D /* NodeBenchmarkResult.swift */,
+				055BEFD5E2E22ECE97B06815 /* NodeCandidate.swift */,
+				EE870761AB8A5E34FB11C981 /* RestorePreview.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		B6E2A2C793C0808C82442FB9 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				824D7A0043863F3CB804566F /* StatusCard.swift */,
+				A8A3469DD129D1A6073960E1 /* StepSidebar.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C48719419F78546C46C41C21 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				84B7CA8556F33EA77B868EA2 /* Codex Configurator.app */,
+				AE71352D136BB57C3DE8316C /* Codex ConfiguratorTests.xctest */,
+				7DFC440C823D080085E98FF5 /* Codex ConfiguratorUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CE63ECC809E444F11659C35A /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				A823F167B7BA1EBADE8CEDC7 /* BuiltInNodes.json */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		D1DE28727E64F169BF20E8AE /* CodexMacConfigurator */ = {
+			isa = PBXGroup;
+			children = (
+				68DF3E128F109576F91591AC /* App */,
+				B0F6E754FB7869439C5F3E8B /* Models */,
+				CE63ECC809E444F11659C35A /* Resources */,
+				1C97310F117142C37BAE5200 /* Services */,
+				5E72B5CE2D2F16A765270681 /* Views */,
+			);
+			path = CodexMacConfigurator;
+			sourceTree = "<group>";
+		};
+		DA65B8CB0BDF1D651530C753 /* Welcome */ = {
+			isa = PBXGroup;
+			children = (
+				3EB5AE06BA6B5BEEBD1556AC /* WelcomeView.swift */,
+			);
+			path = Welcome;
+			sourceTree = "<group>";
+		};
+		E2C82EC9007E0605E6CA444E = {
+			isa = PBXGroup;
+			children = (
+				D1DE28727E64F169BF20E8AE /* CodexMacConfigurator */,
+				5B52355FF6887A16EDBE5788 /* CodexMacConfiguratorTests */,
+				3340D1684A3EA9D1B2261165 /* CodexMacConfiguratorUITests */,
+				C48719419F78546C46C41C21 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0031EC6B6FFBA84ABB57A420 /* Codex Configurator */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C086B2184A5ED24788678158 /* Build configuration list for PBXNativeTarget "Codex Configurator" */;
+			buildPhases = (
+				08F1DC1DFA606B4C34FAB6B9 /* Sources */,
+				083226028B5D68FF5FF90532 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Codex Configurator";
+			packageProductDependencies = (
+			);
+			productName = "Codex Configurator";
+			productReference = 84B7CA8556F33EA77B868EA2 /* Codex Configurator.app */;
+			productType = "com.apple.product-type.application";
+		};
+		742141A9531455457136D08E /* Codex ConfiguratorUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2559CBCB5B9646F0B9AAD25D /* Build configuration list for PBXNativeTarget "Codex ConfiguratorUITests" */;
+			buildPhases = (
+				760B2EA63A47EA11617863A8 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				505A6E33F35BE4716808E348 /* PBXTargetDependency */,
+			);
+			name = "Codex ConfiguratorUITests";
+			packageProductDependencies = (
+			);
+			productName = "Codex ConfiguratorUITests";
+			productReference = 7DFC440C823D080085E98FF5 /* Codex ConfiguratorUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		DC8EC1E1667FD1169A3D3DFE /* Codex ConfiguratorTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 286E67814B54ECF0F8E158C6 /* Build configuration list for PBXNativeTarget "Codex ConfiguratorTests" */;
+			buildPhases = (
+				B908F4A3C74C53FFB48E1D20 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CC21AA69F55D25F5EE8AFA80 /* PBXTargetDependency */,
+			);
+			name = "Codex ConfiguratorTests";
+			packageProductDependencies = (
+			);
+			productName = "Codex ConfiguratorTests";
+			productReference = AE71352D136BB57C3DE8316C /* Codex ConfiguratorTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		C06BCBBE38E578114709423C /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					742141A9531455457136D08E = {
+						TestTargetID = 0031EC6B6FFBA84ABB57A420;
+					};
+				};
+			};
+			buildConfigurationList = 362DFA134D2CFEF6010D78B6 /* Build configuration list for PBXProject "Codex Configurator" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = E2C82EC9007E0605E6CA444E;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = C48719419F78546C46C41C21 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0031EC6B6FFBA84ABB57A420 /* Codex Configurator */,
+				DC8EC1E1667FD1169A3D3DFE /* Codex ConfiguratorTests */,
+				742141A9531455457136D08E /* Codex ConfiguratorUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		083226028B5D68FF5FF90532 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9C1AB5585774BB4B5466A90A /* BuiltInNodes.json in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		08F1DC1DFA606B4C34FAB6B9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BAF5321E2EDE7F2F2E54C27D /* AppState.swift in Sources */,
+				AE3E3956C2346F6ACAB57E62 /* AppStep.swift in Sources */,
+				376CD5E0DD8F5EC5CAB66C87 /* AuthValidationService.swift in Sources */,
+				295A88C16D16CEF8077C39F4 /* BackupBrowserSheet.swift in Sources */,
+				950E53DC4D8580433C6608A1 /* BackupRecord.swift in Sources */,
+				E3E30F3F3CA84ADD1195E469 /* BackupService.swift in Sources */,
+				B22F37D52DCEA0CF3BD9478F /* Bundle+ModuleCompatible.swift in Sources */,
+				159F4CC46CF51E4BD71CB8E4 /* CodexConfigService.swift in Sources */,
+				122179E179218973747E6D40 /* CodexInstallService.swift in Sources */,
+				6429B554FC45D0B9BAB462CF /* CodexMacConfiguratorApp.swift in Sources */,
+				BED2B95966CAB7AD6F1DEE54 /* CodexStatus.swift in Sources */,
+				4D586F9765652EE6109A3527 /* CompletionView.swift in Sources */,
+				65F00EEF2B9CD28E4A7C3BAC /* ConfigPreview.swift in Sources */,
+				4501BFECE89277B4E74FB073 /* ConfigurationView.swift in Sources */,
+				B9205B0BEE0DDFAE387B983C /* DetectionPreviewView.swift in Sources */,
+				86D389382508FB17E5EFC2E1 /* InstallCodexView.swift in Sources */,
+				F07B6CD3BDF9CCCD5E1E701D /* InstallProgress.swift in Sources */,
+				9D4C700EBC7C77955B585139 /* NodeBenchmarkResult.swift in Sources */,
+				DACEA946F671E081B3E7B596 /* NodeCandidate.swift in Sources */,
+				E791EE0E084171FC2AF354C7 /* NodeTestService.swift in Sources */,
+				F21FF2DF5FAE250534635663 /* PreviewService.swift in Sources */,
+				7544DC72FE534C30FE5A43CE /* RestorePreview.swift in Sources */,
+				99F7A12F7D33DE0D4847D3A3 /* RootView.swift in Sources */,
+				D4A4EA6F8A3D204264B0596B /* StatusCard.swift in Sources */,
+				A7397D1D4C48B3E8AAA7E2E9 /* StepSidebar.swift in Sources */,
+				B11A69180B3A107496A92A52 /* WelcomeView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		760B2EA63A47EA11617863A8 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5FB40B469B817F21D5CFE21D /* CodexMacConfiguratorUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B908F4A3C74C53FFB48E1D20 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				38F4154B989ED0CCB8E57146 /* AppStateFlowTests.swift in Sources */,
+				91E6DA178FA52C6945575D02 /* AuthValidationServiceTests.swift in Sources */,
+				C1C719798B6F04286D6163A0 /* BackupServiceTests.swift in Sources */,
+				330F71C26BEF09B6D2A2F886 /* CodexConfigServiceTests.swift in Sources */,
+				69C68FB7EAB7FDAB321B754F /* CodexInstallServiceTests.swift in Sources */,
+				DCCAD28D92D02755399B667F /* CodexMacConfiguratorTests.swift in Sources */,
+				425B15E28C70C99D45BDC9E6 /* ModelLoadingTests.swift in Sources */,
+				961018FEE35A440C4D721180 /* NodeTestServiceTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		505A6E33F35BE4716808E348 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0031EC6B6FFBA84ABB57A420 /* Codex Configurator */;
+			targetProxy = 11C5031BDB5BAE0D4287E01B /* PBXContainerItemProxy */;
+		};
+		CC21AA69F55D25F5EE8AFA80 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0031EC6B6FFBA84ABB57A420 /* Codex Configurator */;
+			targetProxy = 211578A3046BD40E4504C338 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		34C162861AC98EF7B205733B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leapmind.CodexConfiguratorTests;
+				PRODUCT_MODULE_NAME = CodexMacConfiguratorTests;
+				PRODUCT_NAME = "Codex ConfiguratorTests";
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Codex Configurator.app/Contents/MacOS/Codex Configurator";
+			};
+			name = Release;
+		};
+		5A5EF2C4FAA17F6BE421AE1A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leapmind.CodexConfiguratorUITests;
+				PRODUCT_MODULE_NAME = CodexMacConfiguratorUITests;
+				PRODUCT_NAME = "Codex ConfiguratorUITests";
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = "Codex Configurator";
+			};
+			name = Release;
+		};
+		8D79AE54FF9BEB1D51C22166 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 Leapmind";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.leapmind.codex-mac-configurator";
+				PRODUCT_MODULE_NAME = CodexMacConfigurator;
+				PRODUCT_NAME = "Codex Configurator";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		9559A8817996D4F30E3B5873 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright 2026 Leapmind";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "com.leapmind.codex-mac-configurator";
+				PRODUCT_MODULE_NAME = CodexMacConfigurator;
+				PRODUCT_NAME = "Codex Configurator";
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		9D6FBB04B9DE46CE8FB534E6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leapmind.CodexConfiguratorTests;
+				PRODUCT_MODULE_NAME = CodexMacConfiguratorTests;
+				PRODUCT_NAME = "Codex ConfiguratorTests";
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Codex Configurator.app/Contents/MacOS/Codex Configurator";
+			};
+			name = Debug;
+		};
+		A219E7E4B1FEF6F6A296F963 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		E7CF9A0A19E42F796EC9A0DD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.leapmind.CodexConfiguratorUITests;
+				PRODUCT_MODULE_NAME = CodexMacConfiguratorUITests;
+				PRODUCT_NAME = "Codex ConfiguratorUITests";
+				SDKROOT = macosx;
+				TEST_TARGET_NAME = "Codex Configurator";
+			};
+			name = Debug;
+		};
+		EA86DB5AB4879BEEF4EDE68D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		2559CBCB5B9646F0B9AAD25D /* Build configuration list for PBXNativeTarget "Codex ConfiguratorUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E7CF9A0A19E42F796EC9A0DD /* Debug */,
+				5A5EF2C4FAA17F6BE421AE1A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		286E67814B54ECF0F8E158C6 /* Build configuration list for PBXNativeTarget "Codex ConfiguratorTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				9D6FBB04B9DE46CE8FB534E6 /* Debug */,
+				34C162861AC98EF7B205733B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		362DFA134D2CFEF6010D78B6 /* Build configuration list for PBXProject "Codex Configurator" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A219E7E4B1FEF6F6A296F963 /* Debug */,
+				EA86DB5AB4879BEEF4EDE68D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		C086B2184A5ED24788678158 /* Build configuration list for PBXNativeTarget "Codex Configurator" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8D79AE54FF9BEB1D51C22166 /* Debug */,
+				9559A8817996D4F30E3B5873 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = C06BCBBE38E578114709423C /* Project object */;
+}
