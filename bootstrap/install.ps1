@@ -15,3 +15,10 @@ if ($scriptRoot) {
 
 Write-Output "Bootstrap ready"
 Write-Output "Project root: $ProjectRoot"
+
+$mainScript = Join-Path $ProjectRoot 'powershell/Main.ps1'
+if (-not (Test-Path -LiteralPath $mainScript -PathType Leaf)) {
+    throw "Main runner not found: $mainScript"
+}
+
+& $mainScript @args
