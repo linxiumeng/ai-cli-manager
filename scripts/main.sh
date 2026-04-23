@@ -696,6 +696,14 @@ quick_start_flow() {
   printf 'Configuration updated in %s\n' "$codex_dir"
   printf '%s\n' "$(msg RESTART_NOTICE)"
   offer_ccswitch_import "$selected_model" "$selected_endpoint" "$api_key"
+
+  # Offer RTK installation after successful Codex setup
+  if [[ -f "$SCRIPT_DIR/install_rtk.sh" ]]; then
+    # shellcheck disable=SC1091
+    source "$SCRIPT_DIR/install_rtk.sh"
+    install_rtk_flow || true
+  fi
+
   printf '%s\n' "$(msg MENU_EXIT)"
 }
 

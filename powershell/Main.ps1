@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/Config.ps1"
 . "$PSScriptRoot/Backup.ps1"
 . "$PSScriptRoot/Restore.ps1"
+. "$PSScriptRoot/InstallRtk.ps1"
 
 $Script:QueuedInputs = @($input | ForEach-Object { [string]$_ } | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
 $Script:QueuedInputIndex = 0
@@ -673,6 +674,15 @@ function Invoke-QuickStartFlow {
     Write-Output "Wrote $($written.configPath) and $($written.authPath)"
     Write-Output (Get-Message -Key 'RESTART_NOTICE')
     Invoke-CcSwitchImportOffer -Model $selectedModel -Endpoint ([string]$recommendedEndpoint.baseUrl) -ApiKey $apiKey
+
+    # Offer RTK installation after successful Codex setup
+    try {
+        Install-RtkFlow | Out-Null
+    }
+    catch {
+        Write-Warning "RTK installation flow encountered an error: $_"
+    }
+
     Write-Output (Get-Message -Key 'MENU_EXIT')
 }
 

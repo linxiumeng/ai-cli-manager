@@ -8,6 +8,7 @@ This repository now treats the shell and PowerShell flows as the primary product
 
 - Installs Node.js when the machine does not already have it.
 - Installs Codex CLI.
+- Optionally installs RTK (Rust Token Killer) for terminal output optimization.
 - Detects the local environment and shows a simple terminal menu.
 - Supports Chinese and English.
 - Tests built-in endpoints and recommends the best result based on availability, default priority, and latency.
@@ -138,6 +139,20 @@ More detail:
 - `en_US`
 
 The menu can switch languages inside the tool, and the shell path also persists the language preference.
+
+## RTK Integration
+
+RTK (Rust Token Killer) is an optional optimization tool that can help reduce noisy shell context in terminal-output-heavy workflows. After successfully installing Codex, the configurator will offer to install RTK.
+
+Features:
+- Automatic detection of existing RTK installation
+- Multiple installation methods (Homebrew, winget, choco, or installation script)
+- Automatic initialization for Codex (`rtk init -g --codex`)
+- Verification guide after installation
+
+RTK is completely optional and does not affect core Codex functionality. It is most useful for users who frequently work with large terminal outputs.
+
+For more details, see [RTK Integration TODO](docs/rtk-integration-todo.md).
 
 ## Repository Goal
 
