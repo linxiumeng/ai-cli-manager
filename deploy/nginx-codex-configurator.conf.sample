@@ -1,0 +1,25 @@
+location = /codex-configurator {
+    return 301 /codex-configurator/;
+}
+
+location ^~ /codex-configurator/assets/ {
+    add_header Cache-Control "public, max-age=3600" always;
+    try_files $uri =404;
+}
+
+location = /codex-configurator/install.sh {
+    default_type text/plain;
+    add_header Cache-Control "no-store" always;
+    try_files $uri =404;
+}
+
+location = /codex-configurator/install.ps1 {
+    default_type text/plain;
+    add_header Cache-Control "no-store" always;
+    try_files $uri =404;
+}
+
+location /codex-configurator/ {
+    add_header Cache-Control "no-store" always;
+    try_files $uri $uri/ /codex-configurator/index.html;
+}

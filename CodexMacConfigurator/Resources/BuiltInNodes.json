@@ -1,0 +1,18 @@
+[
+  {
+    "id": "primary",
+    "displayName": "Primary Node",
+    "baseURL": "https://example-primary.invalid",
+    "healthcheckPath": "/health",
+    "supportsAuthValidation": true,
+    "isDefault": true
+  },
+  {
+    "id": "secondary",
+    "displayName": "Secondary Node",
+    "baseURL": "https://example-secondary.invalid",
+    "healthcheckPath": "/health",
+    "supportsAuthValidation": true,
+    "isDefault": false
+  }
+]

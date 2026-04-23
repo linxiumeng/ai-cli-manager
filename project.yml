@@ -1,0 +1,43 @@
+name: Codex Configurator
+options:
+  bundleIdPrefix: com.leapmind
+settings:
+  base:
+    MACOSX_DEPLOYMENT_TARGET: 14.0
+targets:
+  Codex Configurator:
+    type: application
+    platform: macOS
+    sources:
+      - CodexMacConfigurator
+    resources:
+      - path: CodexMacConfigurator/Resources
+    settings:
+      base:
+        PRODUCT_NAME: "Codex Configurator"
+        PRODUCT_MODULE_NAME: CodexMacConfigurator
+        PRODUCT_BUNDLE_IDENTIFIER: com.leapmind.codex-mac-configurator
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright 2026 Leapmind"
+    dependencies: []
+  Codex ConfiguratorTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - CodexMacConfiguratorTests
+    settings:
+      base:
+        PRODUCT_NAME: "Codex ConfiguratorTests"
+        PRODUCT_MODULE_NAME: CodexMacConfiguratorTests
+    dependencies:
+      - target: Codex Configurator
+  Codex ConfiguratorUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources:
+      - CodexMacConfiguratorUITests
+    settings:
+      base:
+        PRODUCT_NAME: "Codex ConfiguratorUITests"
+        PRODUCT_MODULE_NAME: CodexMacConfiguratorUITests
+    dependencies:
+      - target: Codex Configurator
