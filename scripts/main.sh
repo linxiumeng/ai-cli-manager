@@ -22,6 +22,8 @@ source "$SCRIPT_DIR/node_provider.sh"
 source "$SCRIPT_DIR/install_node.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/install_codex.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/bash_utils.sh"
 
 choose_model() {
   local selection=""
@@ -34,15 +36,13 @@ choose_model() {
 resolve_target_config_dir() {
   local raw_path="${1:-}"
 
-  TARGET_CONFIG_DIR_INPUT="$raw_path" python3 - <<'PY'
-import os
+  if [[ -z "$raw_path" ]]; then
+    echo ""
+    return
+  fi
 
-raw = os.environ["TARGET_CONFIG_DIR_INPUT"].strip()
-if not raw:
-    print("")
-else:
-    print(os.path.abspath(os.path.expanduser(raw)))
-PY
+  # Use bash_utils expand_path function
+  expand_path "$raw_path"
 }
 
 ccswitch_installed() {
@@ -51,74 +51,79 @@ ccswitch_installed() {
 
 urlencode_value() {
   local raw_value="${1-}"
-
-  URLENCODE_INPUT="$raw_value" python3 - <<'PY'
-import os
-import urllib.parse
-
-print(urllib.parse.quote(os.environ["URLENCODE_INPUT"], safe=""))
-PY
+  urlencode "$raw_value"
 }
 
 base64_encode_value() {
   local raw_value="${1-}"
-
-  BASE64_INPUT="$raw_value" python3 - <<'PY'
-import base64
-import os
-
-print(base64.b64encode(os.environ["BASE64_INPUT"].encode("utf-8")).decode("ascii"))
-PY
+  base64_encode "$raw_value"
 }
 
 normalize_ccswitch_app() {
   local raw_app="${1:-codex}"
+  local normalized=""
 
-  CCSWITCH_APP_INPUT="$raw_app" python3 - <<'PY'
-import os
+  normalized="$(normalize_lowercase "$raw_app")"
 
-value = os.environ["CCSWITCH_APP_INPUT"].strip().lower()
-print("claude" if value == "claude" else "codex")
-PY
+  if [[ "$normalized" == "claude" ]]; then
+    echo "claude"
+  else
+    echo "codex"
+  fi
 }
 
 normalize_ccswitch_endpoint() {
   local endpoint="$1"
   local app="${2:-codex}"
+  local scheme=""
+  local netloc=""
+  local path=""
 
-  CCSWITCH_PROVIDER_ENDPOINT="$endpoint" CCSWITCH_PROVIDER_APP="$app" python3 - <<'PY'
-import os
-from urllib.parse import urlsplit, urlunsplit
+  # Parse URL components
+  scheme="${endpoint%%://*}"
+  netloc="${endpoint#*://}"
+  netloc="${netloc%%/*}"
+  path="${endpoint#*://${netloc}}"
 
-endpoint = os.environ["CCSWITCH_PROVIDER_ENDPOINT"]
-app = os.environ["CCSWITCH_PROVIDER_APP"].strip().lower() or "codex"
-parsed = urlsplit(endpoint)
-path = parsed.path.rstrip("/")
+  # Remove trailing slash from path
+  path="${path%/}"
 
-if app == "codex" and not path.endswith("/v1"):
-    path = f"{path}/v1" if path else "/v1"
+  # Add /v1 for codex if not present
+  if [[ "$app" == "codex" ]] && [[ "$path" != */v1 ]]; then
+    if [[ -z "$path" || "$path" == "/" ]]; then
+      path="/v1"
+    else
+      path="${path}/v1"
+    fi
+  fi
 
-print(urlunsplit((parsed.scheme, parsed.netloc, path, parsed.query, "")))
-PY
+  # Reconstruct URL
+  echo "${scheme}://${netloc}${path}"
 }
 
 build_ccswitch_provider_name() {
   local endpoint="$1"
   local app="${2:-codex}"
+  local host=""
+  local label=""
 
-  CCSWITCH_PROVIDER_ENDPOINT="$endpoint" CCSWITCH_PROVIDER_APP="$app" python3 - <<'PY'
-import os
-from urllib.parse import urlparse
+  # Extract hostname from URL
+  host="${endpoint#*://}"
+  host="${host%%/*}"
 
-endpoint = os.environ["CCSWITCH_PROVIDER_ENDPOINT"]
-app = os.environ["CCSWITCH_PROVIDER_APP"].strip().lower() or "codex"
-host = urlparse(endpoint).hostname or ""
-label = "Claude 配置助手" if app == "claude" else "Codex 配置助手"
-if host:
-    print(f"{label} - {host}")
-else:
-    print(label)
-PY
+  # Set label based on app
+  if [[ "$app" == "claude" ]]; then
+    label="Claude 配置助手"
+  else
+    label="Codex 配置助手"
+  fi
+
+  # Build provider name
+  if [[ -n "$host" ]]; then
+    echo "${label} - ${host}"
+  else
+    echo "$label"
+  fi
 }
 
 build_ccswitch_import_url() {

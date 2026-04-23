@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Source bash utilities
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/bash_utils.sh"
+
 msg() {
   local key="${1:-}"
   local variable="MSG_${key}"
@@ -29,20 +34,9 @@ pad_banner_line() {
   local visible_width=""
   local padding=0
 
-  visible_width="$(python3 - "$text" <<'PY'
-import sys
-import unicodedata
+  # Use bash_utils function to calculate display width
+  visible_width="$(calculate_display_width "$text")"
 
-text = sys.argv[1]
-width = 0
-for ch in text:
-    if unicodedata.east_asian_width(ch) in ("W", "F"):
-        width += 2
-    else:
-        width += 1
-print(width)
-PY
-)"
   padding=$((width - visible_width))
   if (( padding < 0 )); then
     padding=0

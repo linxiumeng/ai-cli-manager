@@ -1,97 +1,117 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Source bash utilities
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/bash_utils.sh"
+
 render_config_toml() {
   local existing="${1:-}"
   local model="$2"
   local endpoint="$3"
-  CONFIG_TOML_EXISTING="$existing" CONFIG_TOML_MODEL="$model" CONFIG_TOML_ENDPOINT="$endpoint" python3 - <<'PY'
-import os
-import re
 
-existing = os.environ["CONFIG_TOML_EXISTING"]
-model = os.environ["CONFIG_TOML_MODEL"]
-endpoint = os.environ["CONFIG_TOML_ENDPOINT"]
-lines = existing.splitlines()
+  # If no existing config, create minimal one
+  if [[ -z "$existing" ]]; then
+    cat <<EOF
+model = "$model"
+endpoint = "$endpoint"
+EOF
+    return
+  fi
 
-provider_base_urls = {}
-current_provider = None
-top_model_provider = None
-saw_table = False
+  # First pass: detect stale yunyi provider (localhost)
+  local has_stale_yunyi=0
+  local in_yunyi_section=0
+  while IFS= read -r line; do
+    local trimmed="${line#"${line%%[![:space:]]*}"}"
 
-for line in lines:
-    stripped = line.strip()
+    if [[ "$trimmed" =~ ^\[model_providers\.yunyi\]$ ]]; then
+      in_yunyi_section=1
+      continue
+    fi
 
-    provider_match = re.match(r"^\[model_providers\.([^\]]+)\]\s*$", stripped)
-    if provider_match:
-        current_provider = provider_match.group(1)
-        saw_table = True
+    if [[ "$trimmed" =~ ^\[.*\]$ ]]; then
+      in_yunyi_section=0
+      continue
+    fi
+
+    if (( in_yunyi_section == 1 )); then
+      if [[ "$line" =~ base_url.*127\.0\.0\.1:15721 ]] || [[ "$line" =~ base_url.*localhost:15721 ]]; then
+        has_stale_yunyi=1
+        break
+      fi
+    fi
+  done <<< "$existing"
+
+  # Second pass: render output
+  local -a output_lines=()
+  local current_section=""
+  local skip_section=0
+  local saw_table=0
+  local remove_top_model_provider=0
+
+  if (( has_stale_yunyi == 1 )); then
+    remove_top_model_provider=1
+  fi
+
+  # Add model and endpoint at the top
+  output_lines+=("model = \"$model\"")
+  output_lines+=("endpoint = \"$endpoint\"")
+
+  while IFS= read -r line; do
+    local trimmed="${line#"${line%%[![:space:]]*}"}"
+
+    # Check for section headers
+    if [[ "$trimmed" =~ ^\[.*\]$ ]]; then
+      saw_table=1
+
+      # Check if this is the stale yunyi provider
+      if (( has_stale_yunyi == 1 )) && [[ "$trimmed" =~ ^\[model_providers\.yunyi\]$ ]]; then
+        skip_section=1
         continue
+      else
+        skip_section=0
+      fi
 
-    if stripped.startswith("["):
-        current_provider = None
-        saw_table = True
+      current_section="$trimmed"
+      output_lines+=("$line")
+      continue
+    fi
+
+    # Skip lines in stale provider section
+    if (( skip_section == 1 )); then
+      continue
+    fi
+
+    # Skip top-level model/endpoint lines (we already added them)
+    if (( saw_table == 0 )); then
+      if [[ "$trimmed" =~ ^model[[:space:]]*= ]] || [[ "$trimmed" =~ ^endpoint[[:space:]]*= ]]; then
         continue
-
-    if not saw_table:
-        top_model_match = re.match(r'^model_provider\s*=\s*"([^"]+)"\s*$', stripped)
-        if top_model_match:
-            top_model_provider = top_model_match.group(1)
-
-    if current_provider:
-        base_url_match = re.match(r'^\s*base_url\s*=\s*"([^"]+)"\s*$', line)
-        if base_url_match:
-            provider_base_urls[current_provider] = base_url_match.group(1)
-
-stale_provider_names = set()
-if provider_base_urls.get("yunyi") in {
-    "http://127.0.0.1:15721/v1",
-    "http://localhost:15721/v1",
-}:
-    stale_provider_names.add("yunyi")
-
-rendered_lines = [f'model = "{model}"', f'endpoint = "{endpoint}"']
-current_provider = None
-skip_provider_block = False
-saw_table = False
-remove_top_model_provider = top_model_provider in stale_provider_names
-
-for line in lines:
-    stripped = line.strip()
-
-    provider_match = re.match(r"^\[model_providers\.([^\]]+)\]\s*$", stripped)
-    if provider_match:
-        current_provider = provider_match.group(1)
-        skip_provider_block = current_provider in stale_provider_names
-        saw_table = True
-        if skip_provider_block:
-            continue
-        rendered_lines.append(line)
+      fi
+      # Skip stale model_provider = "yunyi" line
+      if (( remove_top_model_provider == 1 )) && [[ "$trimmed" =~ ^model_provider[[:space:]]*=[[:space:]]*\"yunyi\" ]]; then
         continue
+      fi
+    fi
 
-    if stripped.startswith("["):
-        current_provider = None
-        skip_provider_block = False
-        saw_table = True
-        rendered_lines.append(line)
-        continue
+    output_lines+=("$line")
+  done <<< "$existing"
 
-    if skip_provider_block:
-        continue
+  # Remove trailing empty lines
+  while (( ${#output_lines[@]} > 0 )); do
+    local last_idx=$((${#output_lines[@]} - 1))
+    if [[ -z "${output_lines[$last_idx]}" ]]; then
+      unset 'output_lines[$last_idx]'
+    else
+      break
+    fi
+  done
 
-    if not saw_table:
-        if re.match(r"^\s*(model|endpoint)\s*=", line):
-            continue
-        if remove_top_model_provider and re.match(r"^\s*model_provider\s*=", line):
-            continue
-
-    rendered_lines.append(line)
-
-while rendered_lines and rendered_lines[-1] == "":
-    rendered_lines.pop()
-
-print("\n".join(rendered_lines))
-PY
+  # Print output
+  if (( ${#output_lines[@]} > 0 )); then
+    printf '%s\n' "${output_lines[@]}"
+  fi
 }
 
 render_auth_json() {
@@ -102,39 +122,33 @@ render_auth_json() {
     existing='{}'
   fi
 
-  AUTH_JSON_EXISTING="$existing" AUTH_JSON_API_KEY="$api_key" python3 - <<'PY'
-import json
-import os
-import sys
+  # Validate JSON (basic check)
+  if ! echo "$existing" | grep -q '^{.*}$'; then
+    echo "Invalid auth JSON input" >&2
+    return 1
+  fi
 
-raw_existing = os.environ["AUTH_JSON_EXISTING"]
-api_key = os.environ["AUTH_JSON_API_KEY"]
+  # Parse existing JSON
+  local auth_mode=""
+  local openai_key=""
 
-try:
-    loaded = json.loads(raw_existing)
-except Exception:
-    print("Invalid auth JSON input", file=sys.stderr)
-    sys.exit(1)
+  auth_mode="$(json_get "$existing" "auth_mode")"
+  openai_key="$(json_get "$existing" "OPENAI_API_KEY")"
 
-if not isinstance(loaded, dict):
-    print("Auth JSON must be an object", file=sys.stderr)
-    sys.exit(1)
+  # Update apiKey
+  existing="$(json_set "$existing" "apiKey" "$api_key")"
 
-loaded["apiKey"] = api_key
+  # Check for stale configurations and update
+  if [[ "$auth_mode" == "chatgpt" ]] || [[ "$openai_key" == "PROXY_MANAGED" ]]; then
+    existing="$(json_set "$existing" "auth_mode" "apikey")"
+    existing="$(json_set "$existing" "token" "$api_key")"
+    # Remove stale keys
+    existing="$(json_remove "$existing" "OPENAI_API_KEY")"
+    existing="$(json_remove "$existing" "tokens")"
+    existing="$(json_remove "$existing" "last_refresh")"
+  fi
 
-is_stale_chatgpt_session = loaded.get("auth_mode") == "chatgpt"
-is_stale_proxy_managed = loaded.get("OPENAI_API_KEY") == "PROXY_MANAGED"
-
-if is_stale_chatgpt_session or is_stale_proxy_managed:
-    loaded["auth_mode"] = "apikey"
-    if "token" in loaded:
-        loaded["token"] = api_key
-
-    for stale_key in ("OPENAI_API_KEY", "tokens", "last_refresh"):
-        loaded.pop(stale_key, None)
-
-print(json.dumps(loaded, separators=(",", ":")))
-PY
+  echo "$existing"
 }
 
 write_config_files() {

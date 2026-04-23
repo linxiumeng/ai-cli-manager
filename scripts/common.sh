@@ -6,6 +6,10 @@ STATE_ROOT="${HOME}/.codex-configurator"
 STATE_FILE="$STATE_ROOT/state.json"
 CURRENT_LANGUAGE=""
 
+# Source bash utilities
+# shellcheck disable=SC1091
+source "$PROJECT_ROOT/scripts/bash_utils.sh"
+
 get_retry_timeout_values() {
   if declare -p RETRY_TIMEOUTS >/dev/null 2>&1; then
     printf '%s\n' "${RETRY_TIMEOUTS[@]}"
@@ -115,54 +119,30 @@ save_language_preference() {
   fi
 
   ensure_state_root
-  python3 - "$STATE_FILE" "$language_to_save" <<'PY'
-import json
-import os
-import sys
 
-state_file = sys.argv[1]
-language = sys.argv[2]
-state = {}
+  # Read existing state or create new
+  local state="{}"
+  if [[ -f "$STATE_FILE" ]]; then
+    state="$(cat "$STATE_FILE" 2>/dev/null || echo '{}')"
+  fi
 
-if os.path.exists(state_file):
-    try:
-        with open(state_file, "r", encoding="utf-8") as handle:
-            loaded = json.load(handle)
-        if isinstance(loaded, dict):
-            state = loaded
-    except Exception:
-        state = {}
+  # Update language field
+  state="$(json_set "$state" "language" "$language_to_save")"
 
-state["language"] = language
-
-with open(state_file, "w", encoding="utf-8") as handle:
-    json.dump(state, handle, indent=2, ensure_ascii=False)
-    handle.write("\n")
-PY
+  # Write back to file
+  echo "$state" > "$STATE_FILE"
 }
 
 load_saved_language() {
   local saved=""
 
   if [[ -f "$STATE_FILE" ]]; then
-    saved="$(python3 - "$STATE_FILE" <<'PY'
-import json
-import sys
+    local state=""
+    state="$(cat "$STATE_FILE" 2>/dev/null || echo '{}')"
+    saved="$(json_get "$state" "language")"
+  fi
 
-state_file = sys.argv[1]
-
-try:
-    with open(state_file, "r", encoding="utf-8") as handle:
-        loaded = json.load(handle)
-except Exception:
-    sys.exit(0)
-
-if isinstance(loaded, dict):
-    language = loaded.get("language")
-    if isinstance(language, str):
-        print(language)
-PY
-)"
+  if [[ -n "$saved" ]]; then
     case "$saved" in
       en_US|zh_CN)
         printf '%s\n' "$saved"
