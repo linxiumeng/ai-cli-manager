@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-$BaseUrl = if ($env:CODEX_CONFIG_BASE_URL) { $env:CODEX_CONFIG_BASE_URL } else { 'https://dev.leapmotor.work/codex-configurator' }
+$BaseUrl = if ($env:CODEX_CONFIG_BASE_URL) { $env:CODEX_CONFIG_BASE_URL } else { 'https://aiok.leapmotor.work/codex-config' }
 $InstallRoot = if ($env:CODEX_CONFIG_INSTALL_ROOT) { $env:CODEX_CONFIG_INSTALL_ROOT } else { Join-Path $HOME '.codex-configurator-installer/Codex Configurator' }
 $TempRoot = Join-Path ([IO.Path]::GetTempPath()) ("codex-configurator-bootstrap-{0}" -f [guid]::NewGuid().ToString('N'))
 $ArchivePath = Join-Path $TempRoot 'codex-configurator.zip'

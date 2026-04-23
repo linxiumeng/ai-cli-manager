@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BASE_URL="${CODEX_CONFIG_BASE_URL:-https://dev.leapmotor.work/codex-configurator}"
+BASE_URL="${CODEX_CONFIG_BASE_URL:-https://aiok.leapmotor.work/codex-config}"
 INSTALL_ROOT="${CODEX_CONFIG_INSTALL_ROOT:-$HOME/.codex-configurator-installer/Codex Configurator}"
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/codex-configurator-bootstrap.XXXXXX")"
 ARCHIVE_PATH="$TMP_DIR/codex-configurator.tar.gz"
