@@ -3,7 +3,7 @@
     "id": "primary",
     "displayName": "Primary Node",
     "baseURL": "https://dev.leapmotor.work/openai/v1",
-    "healthcheckPath": "/models",
+    "healthcheckPath": "/chat/completions",
     "supportsAuthValidation": true,
     "isDefault": true
   }
