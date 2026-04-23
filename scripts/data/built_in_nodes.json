@@ -2,7 +2,7 @@
   {
     "id": "primary",
     "displayName": "Primary Node",
-    "baseURL": "https://dev.leapmotor.work/ai_api/v1",
+    "baseURL": "https://dev.leapmotor.work/openai/v1",
     "healthcheckPath": "/models",
     "supportsAuthValidation": true,
     "isDefault": true
