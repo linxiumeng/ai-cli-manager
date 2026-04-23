@@ -5,27 +5,93 @@ render_config_toml() {
   local existing="${1:-}"
   local model="$2"
   local endpoint="$3"
-  local filtered=""
+  CONFIG_TOML_EXISTING="$existing" CONFIG_TOML_MODEL="$model" CONFIG_TOML_ENDPOINT="$endpoint" python3 - <<'PY'
+import os
+import re
 
-  filtered="$(
-    printf '%s' "$existing" | awk '
-      BEGIN { in_table = 0 }
-      /^[[:space:]]*\[/ {
-        in_table = 1
-        print
-        next
-      }
-      !in_table && /^[[:space:]]*(model|endpoint)[[:space:]]*=/ {
-        next
-      }
-      { print }
-    '
-  )"
+existing = os.environ["CONFIG_TOML_EXISTING"]
+model = os.environ["CONFIG_TOML_MODEL"]
+endpoint = os.environ["CONFIG_TOML_ENDPOINT"]
+lines = existing.splitlines()
 
-  printf 'model = "%s"\nendpoint = "%s"\n' "$model" "$endpoint"
-  if [[ -n "$filtered" ]]; then
-    printf '%s\n' "$filtered"
-  fi
+provider_base_urls = {}
+current_provider = None
+top_model_provider = None
+saw_table = False
+
+for line in lines:
+    stripped = line.strip()
+
+    provider_match = re.match(r"^\[model_providers\.([^\]]+)\]\s*$", stripped)
+    if provider_match:
+        current_provider = provider_match.group(1)
+        saw_table = True
+        continue
+
+    if stripped.startswith("["):
+        current_provider = None
+        saw_table = True
+        continue
+
+    if not saw_table:
+        top_model_match = re.match(r'^model_provider\s*=\s*"([^"]+)"\s*$', stripped)
+        if top_model_match:
+            top_model_provider = top_model_match.group(1)
+
+    if current_provider:
+        base_url_match = re.match(r'^\s*base_url\s*=\s*"([^"]+)"\s*$', line)
+        if base_url_match:
+            provider_base_urls[current_provider] = base_url_match.group(1)
+
+stale_provider_names = set()
+if provider_base_urls.get("yunyi") in {
+    "http://127.0.0.1:15721/v1",
+    "http://localhost:15721/v1",
+}:
+    stale_provider_names.add("yunyi")
+
+rendered_lines = [f'model = "{model}"', f'endpoint = "{endpoint}"']
+current_provider = None
+skip_provider_block = False
+saw_table = False
+remove_top_model_provider = top_model_provider in stale_provider_names
+
+for line in lines:
+    stripped = line.strip()
+
+    provider_match = re.match(r"^\[model_providers\.([^\]]+)\]\s*$", stripped)
+    if provider_match:
+        current_provider = provider_match.group(1)
+        skip_provider_block = current_provider in stale_provider_names
+        saw_table = True
+        if skip_provider_block:
+            continue
+        rendered_lines.append(line)
+        continue
+
+    if stripped.startswith("["):
+        current_provider = None
+        skip_provider_block = False
+        saw_table = True
+        rendered_lines.append(line)
+        continue
+
+    if skip_provider_block:
+        continue
+
+    if not saw_table:
+        if re.match(r"^\s*(model|endpoint)\s*=", line):
+            continue
+        if remove_top_model_provider and re.match(r"^\s*model_provider\s*=", line):
+            continue
+
+    rendered_lines.append(line)
+
+while rendered_lines and rendered_lines[-1] == "":
+    rendered_lines.pop()
+
+print("\n".join(rendered_lines))
+PY
 }
 
 render_auth_json() {
@@ -55,8 +121,17 @@ if not isinstance(loaded, dict):
     sys.exit(1)
 
 loaded["apiKey"] = api_key
-if "token" in loaded:
-    loaded["token"] = api_key
+
+is_stale_chatgpt_session = loaded.get("auth_mode") == "chatgpt"
+is_stale_proxy_managed = loaded.get("OPENAI_API_KEY") == "PROXY_MANAGED"
+
+if is_stale_chatgpt_session or is_stale_proxy_managed:
+    loaded["auth_mode"] = "apikey"
+    if "token" in loaded:
+        loaded["token"] = api_key
+
+    for stale_key in ("OPENAI_API_KEY", "tokens", "last_refresh"):
+        loaded.pop(stale_key, None)
 
 print(json.dumps(loaded, separators=(",", ":")))
 PY

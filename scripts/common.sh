@@ -6,6 +6,65 @@ STATE_ROOT="${HOME}/.codex-configurator"
 STATE_FILE="$STATE_ROOT/state.json"
 CURRENT_LANGUAGE=""
 
+get_retry_timeout_values() {
+  if declare -p RETRY_TIMEOUTS >/dev/null 2>&1; then
+    printf '%s\n' "${RETRY_TIMEOUTS[@]}"
+  else
+    printf '%s\n' 10 20 30
+  fi
+}
+
+format_retry_timeout_sequence() {
+  local separator="${1:-/}"
+  local value=""
+  local joined=""
+  local first=1
+
+  while IFS= read -r value; do
+    [[ -n "$value" ]] || continue
+    if (( first == 1 )); then
+      joined="${value}s"
+      first=0
+    else
+      joined="${joined}${separator}${value}s"
+    fi
+  done < <(get_retry_timeout_values)
+
+  printf '%s\n' "$joined"
+}
+
+retry_with_backoff() {
+  local stage_label="$1"
+  shift
+  local -a attempt_timeouts=()
+  local attempt=0
+  local total_attempts=0
+  local current_timeout=""
+  local timeout_value=""
+
+  while IFS= read -r timeout_value; do
+    [[ -n "$timeout_value" ]] || continue
+    attempt_timeouts+=("$timeout_value")
+  done < <(get_retry_timeout_values)
+  total_attempts="${#attempt_timeouts[@]}"
+
+  for current_timeout in "${attempt_timeouts[@]}"; do
+    attempt=$((attempt + 1))
+    export RETRY_TIMEOUT_SECONDS="$current_timeout"
+    if "$@"; then
+      unset RETRY_TIMEOUT_SECONDS
+      return 0
+    fi
+
+    if (( attempt < total_attempts )); then
+      printf 'Stage "%s" did not complete in %ss. Retrying (%s/%s)...\n' "$stage_label" "$current_timeout" "$((attempt + 1))" "$total_attempts" >&2
+    fi
+  done
+
+  unset RETRY_TIMEOUT_SECONDS
+  return 1
+}
+
 clear_translation_variables() {
   local variable_name=""
 

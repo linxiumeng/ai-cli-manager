@@ -38,5 +38,6 @@ function Get-EnvironmentSummary {
         node      = if (Test-CommandPresent -Name 'node') { 'present' } else { 'missing' }
         npm       = if (Test-CommandPresent -Name 'npm') { 'present' } else { 'missing' }
         codex_dir = Get-CodexDirState
+        ccswitch  = if (Test-Path -LiteralPath (Join-Path $HOME '.cc-switch') -PathType Container) { 'present' } else { 'missing' }
     }
 }

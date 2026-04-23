@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Codex Configurator</title>
+    <style>
+      :root {
+        --bg-1: #f7f2e8;
+        --bg-2: #d7ebe1;
+        --ink: #0f1720;
+        --muted: #5b6570;
+        --line: rgba(15, 23, 32, 0.12);
+        --panel: rgba(255, 255, 255, 0.82);
+        --accent: #c65f2d;
+        --accent-2: #1f7a63;
+        --shadow: 0 24px 60px rgba(15, 23, 32, 0.12);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at top left, rgba(198, 95, 45, 0.18), transparent 35%),
+          radial-gradient(circle at top right, rgba(31, 122, 99, 0.18), transparent 30%),
+          linear-gradient(135deg, var(--bg-1), var(--bg-2));
+        min-height: 100vh;
+      }
+
+      .wrap {
+        width: min(1120px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 48px 0 72px;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1.25fr 0.95fr;
+        gap: 24px;
+        align-items: stretch;
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(18px);
+      }
+
+      .hero-copy {
+        padding: 36px;
+      }
+
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid rgba(15, 23, 32, 0.1);
+        font-size: 13px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        font-size: clamp(36px, 5vw, 68px);
+        line-height: 0.95;
+        margin: 20px 0 16px;
+        letter-spacing: -0.05em;
+      }
+
+      .lead {
+        margin: 0;
+        font-size: 18px;
+        line-height: 1.8;
+        color: var(--muted);
+        max-width: 44rem;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 28px;
+      }
+
+      .action {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 18px;
+        border-radius: 16px;
+        text-decoration: none;
+        color: var(--ink);
+        background: white;
+        border: 1px solid var(--line);
+      }
+
+      .action.primary {
+        color: white;
+        background: linear-gradient(135deg, var(--accent), #dd8a4e);
+        border-color: transparent;
+      }
+
+      .hero-panel {
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .mini {
+        border-radius: 22px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(15, 23, 32, 0.08);
+      }
+
+      .mini h2,
+      .section h2 {
+        margin: 0 0 12px;
+        font-size: 18px;
+      }
+
+      .mini p,
+      .section p {
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+        margin-top: 24px;
+      }
+
+      .section {
+        padding: 28px;
+      }
+
+      pre {
+        margin: 14px 0 0;
+        padding: 16px 18px;
+        overflow: auto;
+        border-radius: 18px;
+        background: #0f1720;
+        color: #eef3f5;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      code {
+        font-family: "SFMono-Regular", "JetBrains Mono", "Menlo", monospace;
+      }
+
+      .list {
+        margin: 14px 0 0;
+        padding-left: 18px;
+        color: var(--muted);
+        line-height: 1.8;
+      }
+
+      .footer {
+        margin-top: 28px;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      .import-form {
+        display: grid;
+        gap: 14px;
+        margin-top: 16px;
+      }
+
+      .field {
+        display: grid;
+        gap: 8px;
+      }
+
+      .field label {
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      .field input,
+      .field select {
+        width: 100%;
+        padding: 14px 16px;
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.92);
+        color: var(--ink);
+        font: inherit;
+      }
+
+      .field small {
+        color: var(--muted);
+        line-height: 1.7;
+      }
+
+      .import-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .button {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: white;
+        color: var(--ink);
+        padding: 14px 18px;
+        border-radius: 16px;
+        font: inherit;
+        cursor: pointer;
+      }
+
+      .button.primary {
+        color: white;
+        border-color: transparent;
+        background: linear-gradient(135deg, var(--accent-2), #43a387);
+      }
+
+      .status {
+        margin-top: 14px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(15, 23, 32, 0.08);
+        color: var(--muted);
+        min-height: 56px;
+      }
+
+      @media (max-width: 920px) {
+        .hero,
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        .hero-copy,
+        .hero-panel,
+        .section {
+          padding: 24px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="hero">
+        <article class="card hero-copy">
+          <div class="eyebrow">Script-first deployment</div>
+          <h1>Codex Configurator</h1>
+          <p class="lead">
+            给 Codex 做配置，不再卡在 Xcode。不管是 macOS、Linux 还是 Windows，
+            现在都可以先用一个网页入口拿到远程脚本，然后直接在终端里完成环境检测、安装、测速、备份和配置。
+          </p>
+          <div class="actions">
+            <a class="action primary" href="./install.sh">下载 macOS / Linux 远程安装脚本</a>
+            <a class="action" href="./install.ps1">下载 Windows PowerShell 远程安装脚本</a>
+            <a class="action" href="./assets/codex-configurator.tar.gz">下载完整 Unix 包</a>
+            <a class="action" href="./assets/codex-configurator.zip">下载完整 Windows 包</a>
+          </div>
+        </article>
+
+        <aside class="card hero-panel">
+          <div class="mini">
+            <h2>适合谁</h2>
+            <p>想快速把 Codex CLI 配置好、又不想依赖本地 GUI 打包环境的人。</p>
+          </div>
+          <div class="mini">
+            <h2>默认节点</h2>
+            <p><code>https://dev.leapmotor.work/ai_api/v1</code></p>
+          </div>
+          <div class="mini">
+            <h2>当前发布路径</h2>
+            <p><code>https://dev.leapmotor.work/codex-configurator/</code></p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="grid">
+        <article class="card section">
+          <h2>一键命令</h2>
+          <p>复制下面命令即可开始，不需要先 clone 仓库。</p>
+          <pre><code>curl -fsSL https://dev.leapmotor.work/codex-configurator/install.sh | bash</code></pre>
+          <pre><code>powershell -ExecutionPolicy Bypass -Command "irm https://dev.leapmotor.work/codex-configurator/install.ps1 | iex"</code></pre>
+        </article>
+
+        <article class="card section">
+          <h2>这个入口会做什么</h2>
+          <ul class="list">
+            <li>下载当前发布包到本地临时目录</li>
+            <li>展开脚本版安装器</li>
+            <li>进入终端菜单，继续检测环境、安装 Codex、测速节点、备份配置</li>
+            <li>支持中文和英文</li>
+          </ul>
+        </article>
+
+        <article class="card section">
+          <h2>如果你更喜欢离线包</h2>
+          <p>也可以直接下载完整压缩包，再本地运行其中的 bootstrap 脚本。</p>
+          <pre><code>tar -xzf codex-configurator.tar.gz
+cd "Codex Configurator"
+bash bootstrap/install.sh</code></pre>
+        </article>
+
+        <article class="card section">
+          <h2>在线导入到 CCS</h2>
+          <p>如果本机已经安装了 CCS，可以直接在这里生成并唤起导入链接。Codex 会自动补上 <code>/v1</code>，Claude 会保留你填写的原始地址。</p>
+          <form class="import-form" id="ccs-import-form">
+            <div class="field">
+              <label for="ccs-app">导入类型</label>
+              <select id="ccs-app" name="app">
+                <option value="codex">Codex</option>
+                <option value="claude">Claude</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="ccs-endpoint">节点地址</label>
+              <input id="ccs-endpoint" name="endpoint" type="url" value="https://dev.leapmotor.work/ai_api" />
+              <small>Codex 会自动拼成 <code>.../v1</code>，Claude 不会强制改写。</small>
+            </div>
+            <div class="field">
+              <label for="ccs-api-key">API Key</label>
+              <input id="ccs-api-key" name="apiKey" type="text" placeholder="请粘贴购买的卡券（API key）" />
+            </div>
+            <div class="import-actions">
+              <button class="button primary" type="submit">导入到 CCS</button>
+              <button class="button" type="button" id="copy-ccs-link">复制导入链接</button>
+            </div>
+          </form>
+          <div class="status" id="ccs-import-status">填写节点和 API Key 后，可直接唤起本地 CCS 导入。</div>
+        </article>
+
+        <article class="card section">
+          <h2>部署提醒</h2>
+          <p>
+            这是静态入口页，不会在服务器上运行 Node 应用。真正的配置流程仍发生在用户本地终端，
+            所以线上部署足够轻，也方便后续继续发布新包。
+          </p>
+        </article>
+      </section>
+
+      <p class="footer">
+        如果你维护这套入口，记得同时更新服务器管理目录里的部署记录、Nginx 路由和验证结果。
+      </p>
+    </main>
+    <script>
+      const helpPageHome = "https://dev.leapmotor.work/codex-configurator";
+
+      function normalizeCcSwitchApp(rawApp) {
+        return String(rawApp || "codex").trim().toLowerCase() === "claude" ? "claude" : "codex";
+      }
+
+      function normalizeCcSwitchEndpoint(endpoint, app) {
+        const trimmed = String(endpoint || "").trim();
+        if (!trimmed) return "";
+
+        let resolved = trimmed;
+        try {
+          const parsed = new URL(trimmed);
+          parsed.hash = "";
+          resolved = parsed.toString().replace(/\/$/, "");
+        } catch (error) {
+          resolved = trimmed.replace(/\/$/, "");
+        }
+
+        if (normalizeCcSwitchApp(app) !== "codex" || /\/v1$/i.test(resolved)) {
+          return resolved;
+        }
+
+        return `${resolved}/v1`;
+      }
+
+      function buildCcSwitchProviderName(endpoint, app) {
+        const normalizedApp = normalizeCcSwitchApp(app);
+        const prefix = normalizedApp === "claude" ? "Claude 配置助手" : "Codex 配置助手";
+
+        try {
+          const host = new URL(endpoint).hostname;
+          return host ? `${prefix} - ${host}` : prefix;
+        } catch (error) {
+          return prefix;
+        }
+      }
+
+      function buildCcSwitchImportUrl({ app, endpoint, apiKey }) {
+        const normalizedApp = normalizeCcSwitchApp(app);
+        const normalizedEndpoint = normalizeCcSwitchEndpoint(endpoint, normalizedApp);
+        const params = new URLSearchParams({
+          resource: "provider",
+          app: normalizedApp,
+          name: buildCcSwitchProviderName(normalizedEndpoint, normalizedApp),
+          homepage: helpPageHome,
+          endpoint: normalizedEndpoint,
+          apiKey: String(apiKey || "").trim(),
+          enabled: "true"
+        });
+
+        return `ccswitch://v1/import?${params.toString()}`;
+      }
+
+      const importForm = document.getElementById("ccs-import-form");
+      const copyButton = document.getElementById("copy-ccs-link");
+      const statusBox = document.getElementById("ccs-import-status");
+      const endpointInput = document.getElementById("ccs-endpoint");
+      const apiKeyInput = document.getElementById("ccs-api-key");
+      const appInput = document.getElementById("ccs-app");
+
+      function readImportPayload() {
+        return {
+          app: appInput.value,
+          endpoint: endpointInput.value,
+          apiKey: apiKeyInput.value
+        };
+      }
+
+      function validateImportPayload(payload) {
+        if (!String(payload.endpoint || "").trim()) {
+          throw new Error("请先填写节点地址。");
+        }
+        if (!String(payload.apiKey || "").trim()) {
+          throw new Error("请先填写 API Key。");
+        }
+      }
+
+      importForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        try {
+          const payload = readImportPayload();
+          validateImportPayload(payload);
+          const importUrl = buildCcSwitchImportUrl(payload);
+          const normalizedEndpoint = normalizeCcSwitchEndpoint(payload.endpoint, payload.app);
+          statusBox.textContent = `正在唤起 CCS，导入地址为 ${normalizedEndpoint}`;
+          window.location.href = importUrl;
+        } catch (error) {
+          statusBox.textContent = error.message || "生成导入链接失败，请检查输入。";
+        }
+      });
+
+      copyButton.addEventListener("click", async () => {
+        try {
+          const payload = readImportPayload();
+          validateImportPayload(payload);
+          const importUrl = buildCcSwitchImportUrl(payload);
+          await navigator.clipboard.writeText(importUrl);
+          statusBox.textContent = "导入链接已复制，可直接粘贴到浏览器或终端里测试。";
+        } catch (error) {
+          statusBox.textContent = error.message || "复制导入链接失败。";
+        }
+      });
+    </script>
+  </body>
+</html>

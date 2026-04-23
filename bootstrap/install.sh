@@ -18,4 +18,13 @@ if [[ ! -f "$main_script" ]]; then
   exit 1
 fi
 
-bash "$main_script"
+if [[ ! -t 0 ]]; then
+  if { exec 3</dev/tty; } 2>/dev/null; then
+    bash "$main_script" <&3
+    exec 3<&-
+  else
+    bash "$main_script"
+  fi
+else
+  bash "$main_script"
+fi

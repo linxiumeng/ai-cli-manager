@@ -12,9 +12,11 @@ trap 'rm -rf "$temp_root"' EXIT
 fake_bin="$temp_root/bin"
 fake_home="$temp_root/home"
 fake_codex_home="$temp_root/custom-codex"
+fake_ccswitch_home="$fake_home/.cc-switch"
 mkdir -p "$fake_bin"
 mkdir -p "$fake_home"
 mkdir -p "$fake_codex_home"
+mkdir -p "$fake_ccswitch_home"
 
 for command_name in codex node npm; do
   cat > "$fake_bin/$command_name" <<'EOF'
@@ -36,6 +38,7 @@ assert_contains "$output" "codex=present" "environment summary should detect cod
 assert_contains "$output" "node=present" "environment summary should detect node"
 assert_contains "$output" "npm=present" "environment summary should detect npm"
 assert_contains "$output" "codex_dir=present" "environment summary should detect Codex home"
+assert_contains "$output" "ccswitch=present" "environment summary should detect cc-switch"
 
 STATE_ROOT="$temp_root/state"
 STATE_FILE="$STATE_ROOT/state.json"

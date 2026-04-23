@@ -35,3 +35,21 @@ list_backups() {
 
   find "$backup_root" -mindepth 1 -maxdepth 1 -type d | sort -r
 }
+
+format_backup_timestamp() {
+  local backup_dir="$1"
+  local backup_name=""
+  local raw_ts=""
+
+  backup_name="$(basename "$backup_dir")"
+  raw_ts="${backup_name%%-*}"
+
+  if [[ "$raw_ts" =~ ^([0-9]{4})([0-9]{2})([0-9]{2})T([0-9]{2})([0-9]{2})([0-9]{2})Z$ ]]; then
+    printf '%s-%s-%s %s:%s:%s UTC\n' \
+      "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}" \
+      "${BASH_REMATCH[4]}" "${BASH_REMATCH[5]}" "${BASH_REMATCH[6]}"
+    return 0
+  fi
+
+  printf 'unknown date\n'
+}

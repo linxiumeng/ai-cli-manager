@@ -64,6 +64,14 @@ archive_checksum() {
   printf '%s\n' "$checksum_output" | awk '{print $1}'
 }
 
+download_to_file() {
+  local url="$1"
+  local destination="$2"
+  local timeout="${RETRY_TIMEOUT_SECONDS:-10}"
+
+  curl -fsSL --connect-timeout "$timeout" --max-time "$timeout" "$url" -o "$destination"
+}
+
 verify_node_archive_checksum() {
   local archive_path="$1"
   local archive_name="$2"
@@ -88,9 +96,12 @@ install_node_user_space() {
   local node_version="${NODE_VERSION:-22.15.0}"
   local install_root="${NODE_INSTALL_ROOT:-$HOME/.local/node}"
   local node_dist_root="${NODE_DIST_URL_ROOT:-https://nodejs.org/dist}"
+  local node_mirror_root="${NODE_DIST_MIRROR_URL_ROOT:-https://npmmirror.com/mirrors/node}"
   local archive_name=""
   local archive_url=""
   local shasums_url=""
+  local fallback_archive_url=""
+  local fallback_shasums_url=""
   local temp_root=""
   local archive_path=""
   local shasums_path=""
@@ -98,6 +109,11 @@ install_node_user_space() {
   local extracted_name=""
   local target_dir="$install_root/node-v$node_version"
   local managed_bin_dir="$target_dir/bin"
+  local -a archive_sources=()
+  local -a shasum_sources=()
+  local source_url=""
+  local download_ok=0
+  local checksum_ok=0
 
   if has_working_node_toolchain; then
     return 0
@@ -115,6 +131,10 @@ install_node_user_space() {
   archive_name="$(detect_node_archive "$node_version")"
   archive_url="${node_dist_root}/v${node_version}/${archive_name}"
   shasums_url="${NODE_SHASUMS_URL:-${node_dist_root}/v${node_version}/SHASUMS256.txt}"
+  fallback_archive_url="${node_mirror_root}/v${node_version}/${archive_name}"
+  fallback_shasums_url="${NODE_SHASUMS_MIRROR_URL:-${node_mirror_root}/v${node_version}/SHASUMS256.txt}"
+  archive_sources=("$archive_url" "$fallback_archive_url")
+  shasum_sources=("$shasums_url" "$fallback_shasums_url")
   extracted_name="${archive_name%.tar.gz}"
   extracted_name="${extracted_name%.tar.xz}"
 
@@ -133,16 +153,41 @@ install_node_user_space() {
   trap 'rm -rf "$temp_root"' RETURN
 
   mkdir -p "$install_root"
-  curl -fsSL "$archive_url" -o "$archive_path"
-  curl -fsSL "$shasums_url" -o "$shasums_path"
+  for source_url in "${archive_sources[@]}"; do
+    if retry_with_backoff "download-node-archive" download_to_file "$source_url" "$archive_path"; then
+      download_ok=1
+      break
+    fi
+  done
+  if (( download_ok == 0 )); then
+    echo "Node install failed: could not download the Node archive from any mirror. The process stopped at the package download stage." >&2
+    return 1
+  fi
 
-  verify_node_archive_checksum "$archive_path" "$archive_name" "$shasums_path"
+  for source_url in "${shasum_sources[@]}"; do
+    if retry_with_backoff "download-node-checksum" download_to_file "$source_url" "$shasums_path"; then
+      checksum_ok=1
+      break
+    fi
+  done
+  if (( checksum_ok == 0 )); then
+    echo "Node install failed: could not download the checksum file from any mirror. The process stopped at the integrity verification stage." >&2
+    return 1
+  fi
 
-  tar -xf "$archive_path" -C "$temp_root"
+  if ! verify_node_archive_checksum "$archive_path" "$archive_name" "$shasums_path"; then
+    echo "Node install failed: the downloaded package did not pass checksum verification. The process stopped at the integrity verification stage." >&2
+    return 1
+  fi
+
+  if ! tar -xf "$archive_path" -C "$temp_root"; then
+    echo "Node install failed: the archive could not be extracted. The process stopped at the unpack stage." >&2
+    return 1
+  fi
   extracted_dir="$temp_root/$extracted_name"
 
   if [[ ! -d "$extracted_dir" ]]; then
-    echo "Unable to locate extracted Node.js archive content" >&2
+    echo "Node install failed: extracted files could not be located. The process stopped after unpacking." >&2
     return 1
   fi
 
@@ -151,7 +196,7 @@ install_node_user_space() {
   export PATH="$managed_bin_dir:$PATH"
 
   if ! has_working_node_toolchain; then
-    echo "Node.js installation completed but node/npm are not runnable" >&2
+    echo "Node install failed: node/npm are still unavailable after installation. The process stopped at the runtime validation stage." >&2
     return 1
   fi
 }

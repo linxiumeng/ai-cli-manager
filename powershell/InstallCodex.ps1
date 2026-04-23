@@ -14,6 +14,40 @@ function Test-CodexInstalled {
     }
 }
 
+function Get-CodexRegistryCandidates {
+    $registries = New-Object System.Collections.Generic.List[string]
+
+    foreach ($registry in @(
+        $env:NPM_REGISTRY_URL,
+        'https://registry.npmjs.org',
+        $env:NPM_REGISTRY_MIRROR_URL,
+        'https://registry.npmmirror.com',
+        $env:NPM_REGISTRY_FALLBACK_URL,
+        'https://mirrors.cloud.tencent.com/npm'
+    )) {
+        if ([string]::IsNullOrWhiteSpace($registry)) {
+            continue
+        }
+
+        if (-not $registries.Contains($registry)) {
+            [void]$registries.Add($registry)
+        }
+    }
+
+    return @($registries)
+}
+
+function Invoke-CodexInstallAgainstRegistry {
+    param(
+        [Parameter(Mandatory)]
+        [string]$Registry
+    )
+
+    Invoke-WithBackoffRetry -Action "Install Codex from $Registry" -Operation {
+        & npm install -g @openai/codex --registry $Registry | Out-Null
+    } | Out-Null
+}
+
 function Ensure-CodexInstalled {
     if (Test-CodexInstalled) {
         return $true
@@ -37,10 +71,24 @@ function Ensure-CodexInstalled {
         $env:Path = "$($env:NPM_CONFIG_PREFIX);$($env:Path)"
     }
 
-    & npm install -g @openai/codex
-    Update-ProcessPathFromWindowsEnvironment
-    if (-not ($env:Path -split ';' | Where-Object { $_ -eq $env:NPM_CONFIG_PREFIX })) {
-        $env:Path = "$($env:NPM_CONFIG_PREFIX);$($env:Path)"
+    $installErrors = New-Object System.Collections.Generic.List[string]
+
+    foreach ($registry in (Get-CodexRegistryCandidates)) {
+        try {
+            Invoke-CodexInstallAgainstRegistry -Registry $registry
+            Update-ProcessPathFromWindowsEnvironment
+            if (-not ($env:Path -split ';' | Where-Object { $_ -eq $env:NPM_CONFIG_PREFIX })) {
+                $env:Path = "$($env:NPM_CONFIG_PREFIX);$($env:Path)"
+            }
+
+            if (Test-CodexInstalled) {
+                return $true
+            }
+        } catch {
+            [void]$installErrors.Add(("{0}: {1}" -f $registry, $_.Exception.Message))
+        }
     }
-    return (Test-CodexInstalled)
+
+    $combinedErrors = $installErrors -join ' | '
+    throw "Codex install failed: all npm registries timed out or returned errors. The process stopped at the package download/install stage. Please check network access, npm proxy settings, or registry availability and retry. Details: $combinedErrors"
 }

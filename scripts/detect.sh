@@ -21,6 +21,14 @@ codex_dir_state() {
   fi
 }
 
+ccswitch_state() {
+  if [[ -d "${HOME}/.cc-switch" ]]; then
+    printf '%s\n' "present"
+  else
+    printf '%s\n' "missing"
+  fi
+}
+
 collect_environment_summary() {
   cat <<EOF
 os=$(uname -s)
@@ -30,5 +38,6 @@ codex=$(command_state codex)
 node=$(command_state node)
 npm=$(command_state npm)
 codex_dir=$(codex_dir_state)
+ccswitch=$(ccswitch_state)
 EOF
 }

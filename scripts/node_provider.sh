@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/common.sh"
+
 load_endpoint_catalog() {
   local json_file="$1"
 
@@ -53,7 +58,7 @@ test_endpoint() {
     read -r http_code time_total <<<"$result"
   fi
 
-  if [[ "$http_code" =~ ^[23][0-9][0-9]$ ]]; then
+  if [[ "$http_code" =~ ^[23][0-9][0-9]$ || "$http_code" == "401" ]]; then
     ok_flag="1"
   fi
 
@@ -74,4 +79,43 @@ PY
 
 sort_endpoint_results() {
   sort -t'|' -k3,3nr -k4,4nr -k5,5n -k1,1
+}
+
+probe_endpoint_with_backoff() {
+  local name="$1"
+  local base_url="$2"
+  local path="$3"
+  local auth_header="${4:-}"
+  local priority_score="${5:-0}"
+  local -a attempt_timeouts=()
+  local total_attempts=0
+  local retry_sequence=""
+  local attempt=0
+  local current_timeout=""
+  local result=""
+  local timeout_value=""
+
+  while IFS= read -r timeout_value; do
+    [[ -n "$timeout_value" ]] || continue
+    attempt_timeouts+=("$timeout_value")
+  done < <(get_retry_timeout_values)
+  total_attempts="${#attempt_timeouts[@]}"
+  retry_sequence="$(format_retry_timeout_sequence "/")"
+
+  for current_timeout in "${attempt_timeouts[@]}"; do
+    attempt=$((attempt + 1))
+    NODE_PROVIDER_CONNECT_TIMEOUT="$current_timeout" NODE_PROVIDER_MAX_TIME="$current_timeout" result="$(test_endpoint "$name" "$base_url" "$path" "$auth_header" "$priority_score")"
+    if [[ "$(printf '%s' "$result" | cut -d'|' -f3)" == "1" ]]; then
+      printf '%s\n' "$result"
+      return 0
+    fi
+
+    if (( attempt < total_attempts )); then
+      printf 'Endpoint "%s" did not respond within %ss during connectivity check. Retrying (%s/%s)...\n' "$name" "$current_timeout" "$((attempt + 1))" "$total_attempts" >&2
+    fi
+  done
+
+  printf 'Endpoint connection failed for "%s": tried %s and got stuck at the endpoint connectivity check stage.\n' "$name" "$retry_sequence" >&2
+  printf '%s\n' "$result"
+  return 1
 }

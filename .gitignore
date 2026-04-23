@@ -1,4 +1,16 @@
 .DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
+*.swo
+DerivedData/
+*.xcuserdatad/
+*.xcworkspace/xcuserdata/
 .codex-configurator/
 .tmp/
 dist/
+
+# Environment variables
+.env
+.env.local
+.env.*.local

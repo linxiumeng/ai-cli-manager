@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 source "$ROOT_DIR/tests/testlib.sh"
 source "$ROOT_DIR/scripts/install_codex.sh"
+source "$ROOT_DIR/scripts/common.sh"
 
 temp_root="$(mktemp -d)"
 original_path="$PATH"
@@ -13,6 +14,9 @@ trap 'PATH="$original_path"; rm -rf "$temp_root"' EXIT
 reset_env() {
   PATH="$base_path"
   unset NODE_INSTALL_ROOT NODE_VERSION NODE_DIST_URL_ROOT NODE_SHASUMS_URL
+  unset NODE_DIST_MIRROR_URL_ROOT NODE_SHASUMS_MIRROR_URL
+  unset NPM_REGISTRY_URL NPM_REGISTRY_MIRROR_URL NPM_REGISTRY_FALLBACK_URL
+  RETRY_TIMEOUTS=(10 20 30)
   unset INSTALL_SCRIPT_TEST_CURL_LOG INSTALL_SCRIPT_TEST_ARCHIVE_NAME INSTALL_SCRIPT_TEST_ARCHIVE_SHA
 }
 
@@ -309,3 +313,132 @@ make_npm_stub "$codex_missing_bin/npm" "npm stub"
 PATH="$codex_missing_bin:$base_path"
 missing_output="$(ensure_codex_installed)"
 assert_contains "$missing_output" "npm stub install -g @openai/codex" "ensure_codex_installed should invoke installation when codex is missing"
+
+source "$ROOT_DIR/scripts/install_node.sh"
+reset_env
+mirror_fake_bin="$temp_root/mirror-fake-bin"
+mirror_log="$temp_root/mirror-curl.log"
+mkdir -p "$mirror_fake_bin"
+cat > "$mirror_fake_bin/curl" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+printf '%s\n' "$*" >> "${INSTALL_SCRIPT_TEST_CURL_LOG:?}"
+out_file=""
+url=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -o)
+      out_file="$2"
+      shift 2
+      ;;
+    http*)
+      url="$1"
+      shift
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+if [[ "$url" == https://nodejs.org/* ]]; then
+  exit 22
+fi
+if [[ "$url" == *"SHASUMS256.txt" ]]; then
+  printf '%s  %s\n' "${INSTALL_SCRIPT_TEST_ARCHIVE_SHA:?}" "${INSTALL_SCRIPT_TEST_ARCHIVE_NAME:?}" > "$out_file"
+else
+  printf 'mirror archive payload\n' > "$out_file"
+fi
+EOF
+chmod +x "$mirror_fake_bin/curl"
+cat > "$mirror_fake_bin/shasum" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+file_path=""
+for arg in "$@"; do
+  case "$arg" in
+    -*)
+      continue
+      ;;
+    *)
+      file_path="$arg"
+      ;;
+  esac
+done
+printf '%s  %s\n' "${INSTALL_SCRIPT_TEST_ARCHIVE_SHA:?}" "$file_path"
+EOF
+chmod +x "$mirror_fake_bin/shasum"
+cat > "$mirror_fake_bin/tar" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+archive=""
+target=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -xf)
+      archive="$2"
+      shift 2
+      ;;
+    -C)
+      target="$2"
+      shift 2
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
+base="$(basename "$archive")"
+dir_name="${base%.tar.gz}"
+dir_name="${dir_name%.tar.xz}"
+mkdir -p "$target/$dir_name/bin"
+cat > "$target/$dir_name/bin/node" <<'NODE'
+#!/usr/bin/env bash
+if [[ "${1:-}" == "--version" ]]; then
+  echo "v22.15.0"
+  exit 0
+fi
+echo "mirror node stub $*"
+NODE
+cat > "$target/$dir_name/bin/npm" <<'NPM'
+#!/usr/bin/env bash
+if [[ "${1:-}" == "--version" ]]; then
+  echo "10.0.0"
+  exit 0
+fi
+echo "mirror npm stub $*"
+NPM
+chmod +x "$target/$dir_name/bin/node" "$target/$dir_name/bin/npm"
+EOF
+chmod +x "$mirror_fake_bin/tar"
+PATH="$mirror_fake_bin:$base_path"
+NODE_INSTALL_ROOT="$temp_root/mirror-node-root"
+NODE_VERSION="22.15.0"
+export INSTALL_SCRIPT_TEST_ARCHIVE_NAME="$(detect_node_archive "$NODE_VERSION")"
+export INSTALL_SCRIPT_TEST_ARCHIVE_SHA="mirror-sha"
+export INSTALL_SCRIPT_TEST_CURL_LOG="$mirror_log"
+install_node_user_space
+mirror_invocation_log="$(cat "$mirror_log")"
+assert_contains "$mirror_invocation_log" "https://nodejs.org/dist/" "install_node_user_space should try the primary Node.js host first"
+assert_contains "$mirror_invocation_log" "https://npmmirror.com/mirrors/node/" "install_node_user_space should fall back to the China-friendly Node mirror"
+
+reset_env
+retry_state_file="$temp_root/retry-state.txt"
+cat > "$temp_root/retry-command.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+state_file="$1"
+count=0
+if [[ -f "$state_file" ]]; then
+  count="$(cat "$state_file")"
+fi
+count=$((count + 1))
+printf '%s' "$count" > "$state_file"
+if [[ "$count" -lt 3 ]]; then
+  exit 1
+fi
+EOF
+chmod +x "$temp_root/retry-command.sh"
+retry_output="$(RETRY_TIMEOUTS=(10 20 30); retry_with_backoff "demo-stage" "$temp_root/retry-command.sh" "$retry_state_file" 2>&1)"
+assert_contains "$retry_output" 'Stage "demo-stage" did not complete in 10s. Retrying (2/3)...' "retry_with_backoff should explain the first retry wait"
+assert_contains "$retry_output" 'Stage "demo-stage" did not complete in 20s. Retrying (3/3)...' "retry_with_backoff should explain the second retry wait"
+assert_eq "3" "$(cat "$retry_state_file")" "retry_with_backoff should retry until the command succeeds"

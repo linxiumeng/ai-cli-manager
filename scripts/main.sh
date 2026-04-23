@@ -2,6 +2,9 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+RUN_ENDPOINT_BEST_URL=""
+RUN_ENDPOINT_SORTED_RESULTS=""
+QUICK_START_CANCELLED_FOR_CCSWITCH=0
 
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/common.sh"
@@ -28,10 +31,184 @@ choose_model() {
   printf '%s\n' "$selection"
 }
 
+resolve_target_config_dir() {
+  local raw_path="${1:-}"
+
+  TARGET_CONFIG_DIR_INPUT="$raw_path" python3 - <<'PY'
+import os
+
+raw = os.environ["TARGET_CONFIG_DIR_INPUT"].strip()
+if not raw:
+    print("")
+else:
+    print(os.path.abspath(os.path.expanduser(raw)))
+PY
+}
+
+ccswitch_installed() {
+  [[ -d "${HOME}/.cc-switch" ]]
+}
+
+urlencode_value() {
+  local raw_value="${1-}"
+
+  URLENCODE_INPUT="$raw_value" python3 - <<'PY'
+import os
+import urllib.parse
+
+print(urllib.parse.quote(os.environ["URLENCODE_INPUT"], safe=""))
+PY
+}
+
+base64_encode_value() {
+  local raw_value="${1-}"
+
+  BASE64_INPUT="$raw_value" python3 - <<'PY'
+import base64
+import os
+
+print(base64.b64encode(os.environ["BASE64_INPUT"].encode("utf-8")).decode("ascii"))
+PY
+}
+
+normalize_ccswitch_app() {
+  local raw_app="${1:-codex}"
+
+  CCSWITCH_APP_INPUT="$raw_app" python3 - <<'PY'
+import os
+
+value = os.environ["CCSWITCH_APP_INPUT"].strip().lower()
+print("claude" if value == "claude" else "codex")
+PY
+}
+
+normalize_ccswitch_endpoint() {
+  local endpoint="$1"
+  local app="${2:-codex}"
+
+  CCSWITCH_PROVIDER_ENDPOINT="$endpoint" CCSWITCH_PROVIDER_APP="$app" python3 - <<'PY'
+import os
+from urllib.parse import urlsplit, urlunsplit
+
+endpoint = os.environ["CCSWITCH_PROVIDER_ENDPOINT"]
+app = os.environ["CCSWITCH_PROVIDER_APP"].strip().lower() or "codex"
+parsed = urlsplit(endpoint)
+path = parsed.path.rstrip("/")
+
+if app == "codex" and not path.endswith("/v1"):
+    path = f"{path}/v1" if path else "/v1"
+
+print(urlunsplit((parsed.scheme, parsed.netloc, path, parsed.query, "")))
+PY
+}
+
+build_ccswitch_provider_name() {
+  local endpoint="$1"
+  local app="${2:-codex}"
+
+  CCSWITCH_PROVIDER_ENDPOINT="$endpoint" CCSWITCH_PROVIDER_APP="$app" python3 - <<'PY'
+import os
+from urllib.parse import urlparse
+
+endpoint = os.environ["CCSWITCH_PROVIDER_ENDPOINT"]
+app = os.environ["CCSWITCH_PROVIDER_APP"].strip().lower() or "codex"
+host = urlparse(endpoint).hostname or ""
+label = "Claude 配置助手" if app == "claude" else "Codex 配置助手"
+if host:
+    print(f"{label} - {host}")
+else:
+    print(label)
+PY
+}
+
+build_ccswitch_import_url() {
+  local model="$1"
+  local endpoint="$2"
+  local api_key="$3"
+  local app="${4:-codex}"
+  local normalized_app=""
+  local normalized_endpoint=""
+  local provider_name=""
+  local homepage="https://dev.leapmotor.work/codex-configurator"
+
+  normalized_app="$(normalize_ccswitch_app "$app")"
+  normalized_endpoint="$(normalize_ccswitch_endpoint "$endpoint" "$normalized_app")"
+  provider_name="$(build_ccswitch_provider_name "$normalized_endpoint" "$normalized_app")"
+
+  printf 'ccswitch://v1/import?resource=provider&app=%s&name=%s&homepage=%s&endpoint=%s&apiKey=%s&enabled=true\n' \
+    "$(urlencode_value "$normalized_app")" \
+    "$(urlencode_value "$provider_name")" \
+    "$(urlencode_value "$homepage")" \
+    "$(urlencode_value "$normalized_endpoint")" \
+    "$(urlencode_value "$api_key")"
+}
+
+launch_external_url() {
+  local target_url="$1"
+
+  if command -v open >/dev/null 2>&1; then
+    open "$target_url" >/dev/null 2>&1
+    return $?
+  fi
+
+  if command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$target_url" >/dev/null 2>&1
+    return $?
+  fi
+
+  if command -v powershell.exe >/dev/null 2>&1; then
+    powershell.exe -NoProfile -Command "Start-Process '$target_url'" >/dev/null 2>&1
+    return $?
+  fi
+
+  return 1
+}
+
+offer_ccswitch_import() {
+  local model="$1"
+  local endpoint="$2"
+  local api_key="${3-}"
+  local confirmation=""
+  local import_url=""
+
+  if ! ccswitch_installed; then
+    return 0
+  fi
+
+  if [[ -z "$api_key" ]]; then
+    printf '%s\n' "$(msg CCSWITCH_IMPORT_APIKEY_MISSING)"
+    return 0
+  fi
+
+  printf '%s ' "$(msg CCSWITCH_IMPORT_PROMPT)"
+  read -r confirmation || true
+  case "$confirmation" in
+    y|Y|yes|YES)
+      ;;
+    *)
+      printf '%s\n' "$(msg CCSWITCH_IMPORT_SKIPPED)"
+      return 0
+      ;;
+  esac
+
+  import_url="$(build_ccswitch_import_url "$model" "$endpoint" "$api_key")"
+  if launch_external_url "$import_url"; then
+    printf '%s\n' "$(msg CCSWITCH_IMPORT_STARTED)"
+  else
+    printf '%s\n' "$(msg CCSWITCH_IMPORT_FAILED)" >&2
+    return 1
+  fi
+}
+
+get_endpoint_catalog_file() {
+  printf '%s\n' "${CODEX_CONFIG_ENDPOINT_CATALOG:-$PROJECT_ROOT/scripts/data/built_in_nodes.json}"
+}
+
 load_first_endpoint_row() {
-  local catalog_file="$PROJECT_ROOT/scripts/data/built_in_nodes.json"
+  local catalog_file=""
   local first_row=""
 
+  catalog_file="$(get_endpoint_catalog_file)"
   if [[ ! -f "$catalog_file" ]]; then
     echo "Endpoint catalog missing: $catalog_file" >&2
     return 1
@@ -59,8 +236,8 @@ load_first_endpoint() {
   printf '%s\n' "$endpoint_url"
 }
 
-run_endpoint_flow() {
-  local catalog_file="$PROJECT_ROOT/scripts/data/built_in_nodes.json"
+collect_sorted_endpoint_results() {
+  local catalog_file=""
   local collected=""
   local line=""
   local endpoint_id=""
@@ -70,13 +247,8 @@ run_endpoint_flow() {
   local endpoint_default=""
   local priority_score=""
   local sorted=""
-  local best_line=""
-  local best_name=""
-  local best_url=""
-  local best_ok=""
-  local best_priority=""
-  local best_latency=""
 
+  catalog_file="$(get_endpoint_catalog_file)"
   if [[ ! -f "$catalog_file" ]]; then
     echo "Endpoint catalog missing: $catalog_file" >&2
     return 1
@@ -85,15 +257,28 @@ run_endpoint_flow() {
   while IFS='|' read -r endpoint_id endpoint_name endpoint_url endpoint_healthcheck endpoint_default; do
     [[ -n "$endpoint_id" ]] || continue
     priority_score="$endpoint_default"
-    line="$(test_endpoint "$endpoint_name" "$endpoint_url" "$endpoint_healthcheck" "" "$priority_score")"
+    line="$(probe_endpoint_with_backoff "$endpoint_name" "$endpoint_url" "$endpoint_healthcheck" "" "$priority_score" || true)"
     collected+="$line"$'\n'
   done < <(load_endpoint_catalog "$catalog_file")
 
   sorted="$(printf '%s' "$collected" | sed '/^[[:space:]]*$/d' | sort_endpoint_results || true)"
   if [[ -z "$sorted" ]]; then
-    echo "No endpoint results."
+    echo "No endpoint results." >&2
     return 1
   fi
+
+  printf '%s\n' "$sorted"
+}
+
+print_endpoint_results() {
+  local sorted_results="${1:-}"
+  local retry_sequence=""
+  local best_line=""
+  local best_name=""
+  local best_url=""
+  local best_ok=""
+  local best_priority=""
+  local best_latency=""
 
   printf 'Endpoint test results:\n'
   while IFS='|' read -r best_name best_url best_ok best_priority best_latency; do
@@ -101,13 +286,95 @@ run_endpoint_flow() {
     if [[ "$best_ok" == "1" ]]; then
       printf '  [OK] %s (%s) %sms\n' "$best_name" "$best_url" "$best_latency"
     else
-      printf '  [FAIL] %s (%s)\n' "$best_name" "$best_url"
+      retry_sequence="$(format_retry_timeout_sequence "/")"
+      printf '  [FAIL] %s (%s) after %s\n' "$best_name" "$best_url" "$retry_sequence"
     fi
-  done <<<"$sorted"
+  done <<<"$sorted_results"
 
-  best_line="$(printf '%s\n' "$sorted" | head -n 1)"
+  best_line="$(printf '%s\n' "$sorted_results" | awk -F'|' '$3 == "1" { print; exit }')"
+  if [[ -z "$best_line" ]]; then
+    printf 'No recommended endpoint available.\n'
+    return 1
+  fi
   IFS='|' read -r best_name best_url best_ok best_priority best_latency <<<"$best_line"
   printf 'Recommended endpoint: %s\n' "$best_url"
+}
+
+run_endpoint_flow() {
+  local sorted=""
+
+  sorted="$(collect_sorted_endpoint_results)"
+  print_endpoint_results "$sorted"
+}
+
+lookup_endpoint_catalog_row_by_url() {
+  local target_url="$1"
+  local catalog_file=""
+  local endpoint_row=""
+  local endpoint_id=""
+  local endpoint_name=""
+  local endpoint_url=""
+  local endpoint_healthcheck=""
+  local endpoint_default=""
+
+  catalog_file="$(get_endpoint_catalog_file)"
+  while IFS='|' read -r endpoint_id endpoint_name endpoint_url endpoint_healthcheck endpoint_default; do
+    [[ -n "$endpoint_id" ]] || continue
+    if [[ "$endpoint_url" == "$target_url" ]]; then
+      printf '%s|%s|%s|%s|%s\n' "$endpoint_id" "$endpoint_name" "$endpoint_url" "$endpoint_healthcheck" "$endpoint_default"
+      return 0
+    fi
+  done < <(load_endpoint_catalog "$catalog_file")
+
+  return 1
+}
+
+select_working_endpoint_from_results() {
+  local sorted_results="${1:-}"
+  local candidate_name=""
+  local candidate_url=""
+  local candidate_ok=""
+  local candidate_priority=""
+  local candidate_latency=""
+  local catalog_row=""
+  local endpoint_id=""
+  local endpoint_name=""
+  local endpoint_url=""
+  local endpoint_healthcheck=""
+  local endpoint_default=""
+  local recheck_result=""
+
+  while IFS='|' read -r candidate_name candidate_url candidate_ok candidate_priority candidate_latency; do
+    [[ -n "$candidate_name" ]] || continue
+    [[ "$candidate_ok" == "1" ]] || continue
+
+    if ! catalog_row="$(lookup_endpoint_catalog_row_by_url "$candidate_url")"; then
+      continue
+    fi
+    IFS='|' read -r endpoint_id endpoint_name endpoint_url endpoint_healthcheck endpoint_default <<<"$catalog_row"
+    recheck_result="$(probe_endpoint_with_backoff "$endpoint_name" "$endpoint_url" "$endpoint_healthcheck" "" "$endpoint_default" || true)"
+
+    if [[ "$(printf '%s' "$recheck_result" | cut -d'|' -f3)" == "1" ]]; then
+      printf '%s\n' "$candidate_url"
+      return 0
+    fi
+
+    printf 'Endpoint connection failed: tried %s and got stuck at the endpoint connectivity check stage. Will try the next speed-tested endpoint.\n' "$(format_retry_timeout_sequence "/")" >&2
+  done <<<"$sorted_results"
+
+  printf 'All endpoints are unreachable. Please check your network, proxy, or endpoint address.\n' >&2
+  return 1
+}
+
+run_endpoint_flow_capture_best() {
+  local sorted=""
+
+  RUN_ENDPOINT_BEST_URL=""
+  RUN_ENDPOINT_SORTED_RESULTS=""
+  sorted="$(collect_sorted_endpoint_results)"
+  RUN_ENDPOINT_SORTED_RESULTS="$sorted"
+  print_endpoint_results "$sorted"
+  RUN_ENDPOINT_BEST_URL="$(select_working_endpoint_from_results "$sorted")"
 }
 
 restore_backup_flow() {
@@ -136,7 +403,7 @@ restore_backup_flow() {
     [[ -n "$backup_entry" ]] || continue
     backup_entries+=("$backup_entry")
     i=$((i + 1))
-    printf '  %s) %s\n' "$i" "$backup_entry"
+    printf '  %s) %s [%s]\n' "$i" "$backup_entry" "$(format_backup_timestamp "$backup_entry")"
   done <<<"$backups"
 
   printf 'Select backup number to restore: '
@@ -217,38 +484,19 @@ configure_flow() {
   local codex_dir="${CODEX_HOME:-$HOME/.codex}"
   local existing_config=""
   local existing_auth=""
-  local endpoint_row=""
-  local endpoint_id=""
-  local endpoint_name=""
-  local endpoint_healthcheck=""
-  local endpoint_default=""
-  local endpoint_test_result=""
-  local endpoint_result_name=""
-  local endpoint_result_url=""
-  local endpoint_result_ok=""
-  local endpoint_result_priority=""
-  local endpoint_result_latency=""
-  local selected_model=""
   local selected_endpoint=""
   local api_key=""
   local rendered_config=""
   local rendered_auth=""
   local backup_dir=""
   local confirmation=""
-
-  selected_model="$(choose_model)"
-  endpoint_row="$(load_first_endpoint_row)"
-  IFS='|' read -r endpoint_id endpoint_name selected_endpoint endpoint_healthcheck endpoint_default <<<"$endpoint_row"
-
-  endpoint_test_result="$(test_endpoint "$endpoint_name" "$selected_endpoint" "$endpoint_healthcheck" "" "$endpoint_default")"
-  IFS='|' read -r endpoint_result_name endpoint_result_url endpoint_result_ok endpoint_result_priority endpoint_result_latency <<<"$endpoint_test_result"
-  if [[ "$endpoint_result_ok" == "1" ]]; then
-    printf 'Endpoint check: [OK] %s (%s) %sms\n' "$endpoint_result_name" "$endpoint_result_url" "$endpoint_result_latency"
-  else
-    printf 'Endpoint check: [FAIL] %s (%s)\n' "$endpoint_result_name" "$endpoint_result_url"
+  local selected_model="gpt-5.4"
+  if ! run_endpoint_flow_capture_best; then
+    return 1
   fi
+  selected_endpoint="$RUN_ENDPOINT_BEST_URL"
 
-  printf 'API key (leave blank to keep current): '
+  printf '%s ' "$(msg API_KEY_PROMPT)"
   read -r api_key || true
 
   if [[ -f "$codex_dir/config.toml" ]]; then
@@ -292,6 +540,163 @@ configure_flow() {
 
   printf 'Configuration updated in %s\n' "$codex_dir"
   printf 'Backup created at %s\n' "$backup_dir"
+  printf '%s\n' "$(msg RESTART_NOTICE)"
+}
+
+manual_configure_flow() {
+  local target_dir=""
+  local existing_config=""
+  local existing_auth="{}"
+  local selected_endpoint=""
+  local api_key=""
+  local rendered_config=""
+  local rendered_auth=""
+  local backup_dir=""
+  local confirmation=""
+  local selected_model="gpt-5.4"
+
+  printf '%s ' "$(msg MANUAL_TARGET_PROMPT)"
+  read -r target_dir || true
+  target_dir="$(resolve_target_config_dir "${target_dir:-}")"
+  if [[ -z "$target_dir" ]]; then
+    printf '%s\n' "$(msg MANUAL_TARGET_EMPTY)"
+    return 1
+  fi
+
+  if ! run_endpoint_flow_capture_best; then
+    return 1
+  fi
+  selected_endpoint="$RUN_ENDPOINT_BEST_URL"
+
+  printf '%s ' "$(msg API_KEY_PROMPT)"
+  read -r api_key || true
+
+  if [[ -f "$target_dir/config.toml" ]]; then
+    existing_config="$(cat "$target_dir/config.toml")"
+  fi
+
+  if [[ -f "$target_dir/auth.json" ]]; then
+    existing_auth="$(cat "$target_dir/auth.json")"
+  fi
+
+  rendered_config="$(render_config_toml "$existing_config" "$selected_model" "$selected_endpoint")"
+  if [[ -n "$api_key" ]]; then
+    rendered_auth="$(render_auth_json "$existing_auth" "$api_key")"
+  else
+    rendered_auth="$existing_auth"
+  fi
+
+  printf 'Configuration preview (config.toml):\n'
+  printf '%s\n' "$rendered_config"
+  printf 'Configuration preview (auth.json):\n'
+  printf '%s\n' "$rendered_auth"
+  printf 'Apply these changes? [y/N]: '
+  read -r confirmation || true
+  case "$confirmation" in
+    y|Y|yes|YES)
+      ;;
+    *)
+      printf 'Configuration update cancelled.\n'
+      return 0
+      ;;
+  esac
+
+  backup_dir="$(create_backup "$target_dir" "manual-target-configure")"
+  if ! write_config_files "$target_dir" "$rendered_config" "$rendered_auth"; then
+    printf 'Failed to update configuration files.\n' >&2
+    return 1
+  fi
+
+  printf 'Configuration updated in %s\n' "$target_dir"
+  printf 'Backup created at %s\n' "$backup_dir"
+  printf '%s\n' "$(msg RESTART_NOTICE)"
+  offer_ccswitch_import "$selected_model" "$selected_endpoint" "$api_key"
+}
+
+quick_start_flow() {
+  local codex_dir="${CODEX_HOME:-$HOME/.codex}"
+  local api_key=""
+  local confirmation=""
+  local existing_config=""
+  local existing_auth="{}"
+  local selected_model="gpt-5.4"
+  local selected_endpoint=""
+  local rendered_config=""
+  local rendered_auth=""
+  local backup_dir=""
+  QUICK_START_CANCELLED_FOR_CCSWITCH=0
+  collect_environment_summary
+
+  if ccswitch_installed; then
+    printf '%s\n' "$(msg CCSWITCH_DETECTED)"
+    printf '%s\n' "$(msg CCSWITCH_QUICK_SCOPE)"
+    printf '%s\n' "$(msg CCSWITCH_QUICK_HINT)"
+    printf '%s ' "$(msg CCSWITCH_QUICK_CONFIRM)"
+    read -r confirmation || true
+    case "$confirmation" in
+      y|Y|yes|YES)
+        ;;
+      *)
+        QUICK_START_CANCELLED_FOR_CCSWITCH=1
+        printf 'Quick start cancelled.\n'
+        return 0
+        ;;
+    esac
+  fi
+
+  ensure_codex_installed
+  printf 'Codex installation check completed.\n'
+
+  if ! run_endpoint_flow_capture_best; then
+    return 1
+  fi
+  selected_endpoint="$RUN_ENDPOINT_BEST_URL"
+
+  backup_dir="$(create_backup "$codex_dir" "quick-start-before-configure")"
+  printf 'Backup created at %s\n' "$backup_dir"
+
+  if [[ -f "$codex_dir/config.toml" ]]; then
+    existing_config="$(cat "$codex_dir/config.toml")"
+  fi
+
+  if [[ -f "$codex_dir/auth.json" ]]; then
+    existing_auth="$(cat "$codex_dir/auth.json")"
+  fi
+
+  printf '%s ' "$(msg API_KEY_PROMPT)"
+  read -r api_key || true
+
+  rendered_config="$(render_config_toml "$existing_config" "$selected_model" "$selected_endpoint")"
+  if [[ -n "$api_key" ]]; then
+    rendered_auth="$(render_auth_json "$existing_auth" "$api_key")"
+  else
+    rendered_auth="$existing_auth"
+  fi
+
+  printf 'Configuration preview (config.toml):\n'
+  printf '%s\n' "$rendered_config"
+  printf 'Configuration preview (auth.json):\n'
+  printf '%s\n' "$rendered_auth"
+  printf 'Apply these changes? [y/N]: '
+  read -r confirmation || true
+  case "$confirmation" in
+    y|Y|yes|YES)
+      ;;
+    *)
+      printf 'Configuration update cancelled.\n'
+      return 0
+      ;;
+  esac
+
+  if ! write_config_files "$codex_dir" "$rendered_config" "$rendered_auth"; then
+    printf 'Failed to update configuration files.\n' >&2
+    return 1
+  fi
+
+  printf 'Configuration updated in %s\n' "$codex_dir"
+  printf '%s\n' "$(msg RESTART_NOTICE)"
+  offer_ccswitch_import "$selected_model" "$selected_endpoint" "$api_key"
+  printf '%s\n' "$(msg MENU_EXIT)"
 }
 
 main() {
@@ -303,6 +708,7 @@ main() {
   init_language
 
   while true; do
+    print_welcome_banner
     printf '%s\n' "$(msg WELCOME)"
     print_main_menu
     printf '%s: ' "$(msg PROMPT_SELECT)"
@@ -313,23 +719,32 @@ main() {
 
     case "$selection" in
       1)
+        quick_start_flow
+        if [[ "$QUICK_START_CANCELLED_FOR_CCSWITCH" != "1" ]]; then
+          break
+        fi
+        ;;
+      2)
+        collect_environment_summary
+        ;;
+      3)
         ensure_codex_installed
         printf 'Codex installation check completed.\n'
         ;;
-      2)
+      4)
         configure_flow
         ;;
-      3)
-        run_endpoint_flow
+      5)
+        manual_configure_flow
         ;;
-      4)
+      6)
         backup_dir="$(create_backup "$codex_dir" "manual-menu-backup")"
         printf 'Backup created at %s\n' "$backup_dir"
         ;;
-      5)
+      7)
         restore_backup_flow
         ;;
-      6)
+      8)
         if [[ "$CURRENT_LANGUAGE" == "zh_CN" ]]; then
           new_language="en_US"
         else
@@ -339,10 +754,7 @@ main() {
         save_language_preference
         printf 'Language switched to %s\n' "$CURRENT_LANGUAGE"
         ;;
-      7)
-        collect_environment_summary
-        ;;
-      8)
+      9)
         printf '%s\n' "$(msg MENU_EXIT)"
         break
         ;;
@@ -355,4 +767,6 @@ main() {
   done
 }
 
-main "$@"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

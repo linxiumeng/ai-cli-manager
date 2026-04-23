@@ -118,15 +118,79 @@ function Render-ConfigToml {
     $normalized = if ([string]::IsNullOrEmpty($Existing)) { '' } else { $Existing -replace "`r`n", "`n" }
     $filteredLines = New-Object System.Collections.Generic.List[string]
     $inTable = $false
+    $sawTableDuringScan = $false
+    $skipTable = $false
+    $currentProviderName = $null
+    $topModelProvider = $null
+    $providerBaseUrls = @{}
 
     foreach ($line in $normalized.Split("`n")) {
+        if ($line -match '^[\s]*\[model_providers\.([^\]]+)\][\s]*$') {
+            $currentProviderName = $Matches[1]
+            $sawTableDuringScan = $true
+            continue
+        }
+
         if ($line -match '^[\s]*\[') {
+            $currentProviderName = $null
+            $sawTableDuringScan = $true
+            continue
+        }
+
+        if (-not $sawTableDuringScan -and $line -match '^[\s]*model_provider[\s]*=[\s]*"([^"]+)"[\s]*$') {
+            $topModelProvider = $Matches[1]
+        }
+
+        if ($null -ne $currentProviderName -and $line -match '^[\s]*base_url[\s]*=[\s]*"([^"]+)"[\s]*$') {
+            $providerBaseUrls[$currentProviderName] = $Matches[1]
+        }
+    }
+
+    $staleProviderNames = @{}
+    if ($providerBaseUrls.ContainsKey('yunyi')) {
+        $yunyiBaseUrl = [string]$providerBaseUrls['yunyi']
+        if ($yunyiBaseUrl -eq 'http://127.0.0.1:15721/v1' -or $yunyiBaseUrl -eq 'http://localhost:15721/v1') {
+            $staleProviderNames['yunyi'] = $true
+        }
+    }
+
+    $removeTopModelProvider = $false
+    if ($null -ne $topModelProvider -and $staleProviderNames.ContainsKey($topModelProvider)) {
+        $removeTopModelProvider = $true
+    }
+
+    foreach ($line in $normalized.Split("`n")) {
+        if ($line -match '^[\s]*\[model_providers\.([^\]]+)\][\s]*$') {
+            $providerName = $Matches[1]
+            $skipTable = $staleProviderNames.ContainsKey($providerName)
+            $inTable = $true
+            if ($skipTable) {
+                continue
+            }
+
+            [void]$filteredLines.Add($line)
+            continue
+        }
+
+        if ($line -match '^[\s]*\[') {
+            if ($skipTable) {
+                $skipTable = $false
+            }
+
             $inTable = $true
             [void]$filteredLines.Add($line)
             continue
         }
 
+        if ($skipTable) {
+            continue
+        }
+
         if (-not $inTable -and $line -match '^[\s]*(model|endpoint)[\s]*=') {
+            continue
+        }
+
+        if (-not $inTable -and $removeTopModelProvider -and $line -match '^[\s]*model_provider[\s]*=') {
             continue
         }
 
@@ -158,8 +222,21 @@ function Render-AuthJson {
 
     $document = ConvertFrom-JsonObjectStrict -RawJson $Existing -Context 'auth.json'
     $document['apiKey'] = $ApiKey
-    if ($document.Contains('token')) {
-        $document['token'] = $ApiKey
+
+    $isStaleChatGptSession = $document.Contains('auth_mode') -and [string]$document['auth_mode'] -eq 'chatgpt'
+    $isStaleProxyManaged = $document.Contains('OPENAI_API_KEY') -and [string]$document['OPENAI_API_KEY'] -eq 'PROXY_MANAGED'
+
+    if ($isStaleChatGptSession -or $isStaleProxyManaged) {
+        $document['auth_mode'] = 'apikey'
+        if ($document.Contains('token')) {
+            $document['token'] = $ApiKey
+        }
+
+        foreach ($staleKey in @('OPENAI_API_KEY', 'tokens', 'last_refresh')) {
+            if ($document.Contains($staleKey)) {
+                $document.Remove($staleKey)
+            }
+        }
     }
 
     return ($document | ConvertTo-Json -Compress -Depth 16)
