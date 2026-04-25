@@ -2,9 +2,17 @@
   {
     "id": "primary",
     "displayName": "Primary Node",
-    "baseURL": "https://dev.leapmotor.work/openai/v1",
+    "baseURL": "https://api.aiok.run",
     "healthcheckPath": "/chat/completions",
     "supportsAuthValidation": true,
     "isDefault": true
+  },
+  {
+    "id": "openai-official",
+    "displayName": "OpenAI Official (需要 API Key)",
+    "baseURL": "https://api.openai.com/v1",
+    "healthcheckPath": "/models",
+    "supportsAuthValidation": true,
+    "isDefault": false
   }
 ]

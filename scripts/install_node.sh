@@ -1,6 +1,49 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+install_xz_tool() {
+  local os_name="${1:-$(uname -s)}"
+
+  if [[ "$os_name" != "Linux" ]]; then
+    return 0
+  fi
+
+  # Try to detect package manager and install xz
+  if command -v apt-get >/dev/null 2>&1; then
+    echo "Detected apt-get, installing xz-utils..." >&2
+    if apt-get update >/dev/null 2>&1 && apt-get install -y xz-utils >/dev/null 2>&1; then
+      return 0
+    fi
+  elif command -v yum >/dev/null 2>&1; then
+    echo "Detected yum, installing xz..." >&2
+    if yum install -y xz >/dev/null 2>&1; then
+      return 0
+    fi
+  elif command -v dnf >/dev/null 2>&1; then
+    echo "Detected dnf, installing xz..." >&2
+    if dnf install -y xz >/dev/null 2>&1; then
+      return 0
+    fi
+  elif command -v apk >/dev/null 2>&1; then
+    echo "Detected apk, installing xz..." >&2
+    if apk add --no-cache xz >/dev/null 2>&1; then
+      return 0
+    fi
+  elif command -v zypper >/dev/null 2>&1; then
+    echo "Detected zypper, installing xz..." >&2
+    if zypper install -y xz >/dev/null 2>&1; then
+      return 0
+    fi
+  elif command -v pacman >/dev/null 2>&1; then
+    echo "Detected pacman, installing xz..." >&2
+    if pacman -Sy --noconfirm xz >/dev/null 2>&1; then
+      return 0
+    fi
+  fi
+
+  return 1
+}
+
 has_working_node_toolchain() {
   if ! command -v node >/dev/null 2>&1 || ! command -v npm >/dev/null 2>&1; then
     return 1
@@ -97,6 +140,7 @@ install_node_user_space() {
   local install_root="${NODE_INSTALL_ROOT:-$HOME/.local/node}"
   local node_dist_root="${NODE_DIST_URL_ROOT:-https://nodejs.org/dist}"
   local node_mirror_root="${NODE_DIST_MIRROR_URL_ROOT:-https://npmmirror.com/mirrors/node}"
+  local os_name="$(uname -s)"
   local archive_name=""
   local archive_url=""
   local shasums_url=""
@@ -145,6 +189,19 @@ install_node_user_space() {
   if ! command -v tar >/dev/null 2>&1; then
     echo "tar is required to install Node.js automatically" >&2
     return 1
+  fi
+
+  # Check for xz on Linux (needed for .tar.xz archives)
+  if [[ "$os_name" == "Linux" ]] && ! command -v xz >/dev/null 2>&1; then
+    echo "xz is required to extract Node.js on Linux. Attempting to install..." >&2
+    if ! install_xz_tool; then
+      echo "Node install failed: xz tool is required but could not be installed automatically." >&2
+      echo "Please install xz manually:" >&2
+      echo "  - Debian/Ubuntu: sudo apt-get install xz-utils" >&2
+      echo "  - RHEL/CentOS/Fedora: sudo yum install xz" >&2
+      echo "  - Alpine: apk add xz" >&2
+      return 1
+    fi
   fi
 
   temp_root="$(mktemp -d "${TMPDIR:-/tmp}/codex-node-install.XXXXXX")"

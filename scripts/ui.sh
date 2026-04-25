@@ -58,12 +58,80 @@ print_main_menu() {
   cat <<EOF
 1. $(msg MENU_QUICK)
 2. $(msg MENU_ENV)
-3. $(msg MENU_INSTALL)
+3. $(msg MENU_CLI_MANAGEMENT)
 4. $(msg MENU_CONFIGURE)
 5. $(msg MENU_MANUAL)
 6. $(msg MENU_BACKUP)
 7. $(msg MENU_RESTORE)
 8. $(msg MENU_LANGUAGE)
-9. $(msg MENU_EXIT)
+0. $(msg MENU_EXIT)
+EOF
+}
+
+print_cli_management_submenu() {
+  cat <<EOF
+
+$(msg CLI_MANAGEMENT_SUBMENU_TITLE)
+1. $(msg MENU_CLI_INSTALL)
+2. $(msg MENU_CLI_UPDATE)
+3. $(msg MENU_CLI_UNINSTALL)
+0. $(msg MENU_CLI_BACK)
+EOF
+}
+
+print_restore_submenu() {
+  cat <<EOF
+
+$(msg RESTORE_SUBMENU_TITLE)
+1. $(msg MENU_RESTORE_FROM_BACKUP)
+2. $(msg MENU_RESTORE_TO_DEFAULT)
+0. $(msg MENU_RESTORE_BACK)
+EOF
+}
+
+print_install_submenu() {
+  cat <<EOF
+
+$(msg INSTALL_SUBMENU_TITLE)
+1. $(msg MENU_INSTALL_CODEX)
+2. $(msg MENU_INSTALL_CLAUDE)
+3. $(msg MENU_INSTALL_GEMINI)
+4. $(msg MENU_INSTALL_ALL)
+0. $(msg MENU_INSTALL_BACK)
+EOF
+}
+
+print_uninstall_submenu() {
+  cat <<EOF
+
+$(msg UNINSTALL_SUBMENU_TITLE)
+1. $(msg MENU_UNINSTALL_CODEX)
+2. $(msg MENU_UNINSTALL_CLAUDE)
+3. $(msg MENU_UNINSTALL_GEMINI)
+4. $(msg MENU_UNINSTALL_ALL)
+0. $(msg MENU_UNINSTALL_BACK)
+EOF
+}
+
+print_update_submenu() {
+  cat <<EOF
+
+$(msg UPDATE_SUBMENU_TITLE)
+1. $(msg MENU_UPDATE_CODEX)
+2. $(msg MENU_UPDATE_CLAUDE)
+3. $(msg MENU_UPDATE_GEMINI)
+4. $(msg MENU_UPDATE_ALL)
+0. $(msg MENU_UPDATE_BACK)
+EOF
+}
+
+print_reset_submenu() {
+  cat <<EOF
+
+$(msg RESET_SUBMENU_TITLE)
+1. $(msg MENU_RESET_CODEX)
+2. $(msg MENU_RESET_CCSWITCH)
+3. $(msg MENU_RESET_ALL)
+0. $(msg MENU_RESET_BACK)
 EOF
 }

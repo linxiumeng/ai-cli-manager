@@ -23,6 +23,28 @@ source "$SCRIPT_DIR/install_node.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/install_codex.sh"
 # shellcheck disable=SC1091
+source "$SCRIPT_DIR/install_claude.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/install_gemini.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/uninstall_codex.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/uninstall_claude.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/uninstall_gemini.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/update_codex.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/update_claude.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/update_gemini.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/reset_config.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/check_download_sources.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/scan_configs.sh"
+# shellcheck disable=SC1091
 source "$SCRIPT_DIR/bash_utils.sh"
 
 choose_model() {
@@ -373,12 +395,18 @@ select_working_endpoint_from_results() {
 
 run_endpoint_flow_capture_best() {
   local sorted=""
+  local download_sources=""
 
   RUN_ENDPOINT_BEST_URL=""
   RUN_ENDPOINT_SORTED_RESULTS=""
   sorted="$(collect_sorted_endpoint_results)"
   RUN_ENDPOINT_SORTED_RESULTS="$sorted"
   print_endpoint_results "$sorted"
+
+  # Check CLI download sources
+  download_sources="$(check_all_cli_download_sources)"
+  print_download_source_results "$download_sources"
+
   RUN_ENDPOINT_BEST_URL="$(select_working_endpoint_from_results "$sorted")"
 }
 
@@ -560,13 +588,14 @@ manual_configure_flow() {
   local confirmation=""
   local selected_model="gpt-5.4"
 
-  printf '%s ' "$(msg MANUAL_TARGET_PROMPT)"
-  read -r target_dir || true
-  target_dir="$(resolve_target_config_dir "${target_dir:-}")"
+  # Use new config scanner to select target
+  target_dir="$(select_config_target)"
   if [[ -z "$target_dir" ]]; then
     printf '%s\n' "$(msg MANUAL_TARGET_EMPTY)"
     return 1
   fi
+
+  printf '\nSelected target: %s\n' "$target_dir"
 
   if ! run_endpoint_flow_capture_best; then
     return 1
@@ -606,7 +635,7 @@ manual_configure_flow() {
       ;;
   esac
 
-  backup_dir="$(create_backup "$target_dir" "manual-target-configure")"
+  backup_dir="$(create_backup "$target_dir" "before-manual-configure")"
   if ! write_config_files "$target_dir" "$rendered_config" "$rendered_auth"; then
     printf 'Failed to update configuration files.\n' >&2
     return 1
@@ -712,6 +741,296 @@ quick_start_flow() {
   printf '%s\n' "$(msg MENU_EXIT)"
 }
 
+install_cli_submenu() {
+  local install_selection=""
+
+  while true; do
+    print_install_submenu
+    printf '%s: ' "$(msg PROMPT_SELECT)"
+    if ! read -r install_selection; then
+      printf '\n'
+      break
+    fi
+
+    case "$install_selection" in
+      1)
+        ensure_codex_installed
+        printf 'Codex CLI installation check completed.\n'
+        ;;
+      2)
+        ensure_claude_installed
+        printf 'Claude CLI installation check completed.\n'
+        ;;
+      3)
+        ensure_gemini_installed
+        printf 'Gemini CLI installation check completed.\n'
+        ;;
+      4)
+        printf 'Installing all CLI tools...\n'
+        ensure_codex_installed && printf 'Codex CLI: OK\n'
+        ensure_claude_installed && printf 'Claude CLI: OK\n'
+        ensure_gemini_installed && printf 'Gemini CLI: OK\n'
+        printf 'All CLI tools installation completed.\n'
+        ;;
+      0)
+        break
+        ;;
+      *)
+        printf 'Invalid selection: %s\n' "$install_selection"
+        ;;
+    esac
+
+    printf '\n'
+  done
+}
+
+confirm_uninstall() {
+  local tool_name="$1"
+  local confirm_msg=""
+  local reply=""
+
+  confirm_msg="$(printf "$(msg UNINSTALL_CONFIRM)" "$tool_name")"
+  printf '%s ' "$confirm_msg"
+
+  if ! read -r reply; then
+    printf '\n'
+    return 1
+  fi
+
+  if [[ "$reply" =~ ^[Yy]$ ]]; then
+    return 0
+  else
+    return 1
+  fi
+}
+
+uninstall_cli_submenu() {
+  local uninstall_selection=""
+
+  while true; do
+    print_uninstall_submenu
+    printf '%s: ' "$(msg PROMPT_SELECT)"
+    if ! read -r uninstall_selection; then
+      printf '\n'
+      break
+    fi
+
+    case "$uninstall_selection" in
+      1)
+        if confirm_uninstall "Codex CLI"; then
+          if uninstall_codex; then
+            printf "$(msg UNINSTALL_SUCCESS)\n" "Codex CLI"
+          else
+            printf "$(msg UNINSTALL_FAILED)\n" "Codex CLI"
+          fi
+        else
+          printf '%s\n' "$(msg UNINSTALL_CANCELLED)"
+        fi
+        ;;
+      2)
+        if confirm_uninstall "Claude CLI"; then
+          if uninstall_claude; then
+            printf "$(msg UNINSTALL_SUCCESS)\n" "Claude CLI"
+          else
+            printf "$(msg UNINSTALL_FAILED)\n" "Claude CLI"
+          fi
+        else
+          printf '%s\n' "$(msg UNINSTALL_CANCELLED)"
+        fi
+        ;;
+      3)
+        if confirm_uninstall "Gemini CLI"; then
+          if uninstall_gemini; then
+            printf "$(msg UNINSTALL_SUCCESS)\n" "Gemini CLI"
+          else
+            printf "$(msg UNINSTALL_FAILED)\n" "Gemini CLI"
+          fi
+        else
+          printf '%s\n' "$(msg UNINSTALL_CANCELLED)"
+        fi
+        ;;
+      4)
+        if confirm_uninstall "ALL CLI tools"; then
+          printf 'Uninstalling all CLI tools...\n'
+          uninstall_codex && printf "$(msg UNINSTALL_SUCCESS)\n" "Codex CLI" || printf "$(msg UNINSTALL_FAILED)\n" "Codex CLI"
+          uninstall_claude && printf "$(msg UNINSTALL_SUCCESS)\n" "Claude CLI" || printf "$(msg UNINSTALL_FAILED)\n" "Claude CLI"
+          uninstall_gemini && printf "$(msg UNINSTALL_SUCCESS)\n" "Gemini CLI" || printf "$(msg UNINSTALL_FAILED)\n" "Gemini CLI"
+          printf 'Uninstallation process completed.\n'
+        else
+          printf '%s\n' "$(msg UNINSTALL_CANCELLED)"
+        fi
+        ;;
+      0)
+        break
+        ;;
+      *)
+        printf 'Invalid selection: %s\n' "$uninstall_selection"
+        ;;
+    esac
+
+    printf '\n'
+  done
+}
+
+update_cli_submenu() {
+  local update_selection=""
+
+  while true; do
+    print_update_submenu
+    printf '%s: ' "$(msg PROMPT_SELECT)"
+    if ! read -r update_selection; then
+      printf '\n'
+      break
+    fi
+
+    case "$update_selection" in
+      1)
+        if update_codex; then
+          printf "$(msg UPDATE_SUCCESS)\n" "Codex CLI"
+        else
+          printf "$(msg UPDATE_FAILED)\n" "Codex CLI"
+        fi
+        ;;
+      2)
+        if update_claude; then
+          printf "$(msg UPDATE_SUCCESS)\n" "Claude CLI"
+        else
+          printf "$(msg UPDATE_FAILED)\n" "Claude CLI"
+        fi
+        ;;
+      3)
+        if update_gemini; then
+          printf "$(msg UPDATE_SUCCESS)\n" "Gemini CLI"
+        else
+          printf "$(msg UPDATE_FAILED)\n" "Gemini CLI"
+        fi
+        ;;
+      4)
+        printf 'Updating all CLI tools...\n'
+        update_codex && printf "$(msg UPDATE_SUCCESS)\n" "Codex CLI" || printf "$(msg UPDATE_FAILED)\n" "Codex CLI"
+        update_claude && printf "$(msg UPDATE_SUCCESS)\n" "Claude CLI" || printf "$(msg UPDATE_FAILED)\n" "Claude CLI"
+        update_gemini && printf "$(msg UPDATE_SUCCESS)\n" "Gemini CLI" || printf "$(msg UPDATE_FAILED)\n" "Gemini CLI"
+        printf 'Update process completed.\n'
+        ;;
+      0)
+        break
+        ;;
+      *)
+        printf 'Invalid selection: %s\n' "$update_selection"
+        ;;
+    esac
+
+    printf '\n'
+  done
+}
+
+reset_config_submenu() {
+  local reset_selection=""
+
+  while true; do
+    print_reset_submenu
+    printf '%s: ' "$(msg PROMPT_SELECT)"
+    if ! read -r reset_selection; then
+      printf '\n'
+      break
+    fi
+
+    case "$reset_selection" in
+      1)
+        if reset_to_default_config; then
+          printf '%s\n' "$(msg RESET_SUCCESS)"
+        else
+          printf '%s\n' "$(msg RESET_CANCELLED)"
+        fi
+        ;;
+      2)
+        if reset_ccswitch_to_default; then
+          printf '%s\n' "$(msg RESET_SUCCESS)"
+        else
+          printf '%s\n' "$(msg RESET_CANCELLED)"
+        fi
+        ;;
+      3)
+        printf 'Resetting all configurations...\n'
+        reset_to_default_config
+        reset_ccswitch_to_default
+        printf '%s\n' "$(msg RESET_SUCCESS)"
+        ;;
+      0)
+        break
+        ;;
+      *)
+        printf 'Invalid selection: %s\n' "$reset_selection"
+        ;;
+    esac
+
+    printf '\n'
+  done
+}
+
+cli_management_submenu() {
+  local cli_selection=""
+
+  while true; do
+    print_cli_management_submenu
+    printf '%s: ' "$(msg PROMPT_SELECT)"
+    if ! read -r cli_selection; then
+      printf '\n'
+      break
+    fi
+
+    case "$cli_selection" in
+      1)
+        install_cli_submenu
+        ;;
+      2)
+        update_cli_submenu
+        ;;
+      3)
+        uninstall_cli_submenu
+        ;;
+      0)
+        break
+        ;;
+      *)
+        printf 'Invalid selection: %s\n' "$cli_selection"
+        ;;
+    esac
+
+    printf '\n'
+  done
+}
+
+restore_and_reset_submenu() {
+  local restore_selection=""
+
+  while true; do
+    print_restore_submenu
+    printf '%s: ' "$(msg PROMPT_SELECT)"
+    if ! read -r restore_selection; then
+      printf '\n'
+      break
+    fi
+
+    case "$restore_selection" in
+      1)
+        restore_backup_flow
+        ;;
+      2)
+        reset_config_submenu
+        ;;
+      0)
+        break
+        ;;
+      *)
+        printf 'Invalid selection: %s\n' "$restore_selection"
+        ;;
+    esac
+
+    printf '\n'
+  done
+}
+
 main() {
   local selection=""
   local codex_dir="${CODEX_HOME:-$HOME/.codex}"
@@ -741,8 +1060,7 @@ main() {
         collect_environment_summary
         ;;
       3)
-        ensure_codex_installed
-        printf 'Codex installation check completed.\n'
+        cli_management_submenu
         ;;
       4)
         configure_flow
@@ -755,7 +1073,7 @@ main() {
         printf 'Backup created at %s\n' "$backup_dir"
         ;;
       7)
-        restore_backup_flow
+        restore_and_reset_submenu
         ;;
       8)
         if [[ "$CURRENT_LANGUAGE" == "zh_CN" ]]; then
@@ -767,7 +1085,7 @@ main() {
         save_language_preference
         printf 'Language switched to %s\n' "$CURRENT_LANGUAGE"
         ;;
-      9)
+      0)
         printf '%s\n' "$(msg MENU_EXIT)"
         break
         ;;
