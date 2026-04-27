@@ -104,7 +104,14 @@ probe_endpoint_with_backoff() {
 
   for current_timeout in "${attempt_timeouts[@]}"; do
     attempt=$((attempt + 1))
+
+    # Show spinner during test
+    printf '\r⠋ 正在测试 %s...' "$name"
+
     NODE_PROVIDER_CONNECT_TIMEOUT="$current_timeout" NODE_PROVIDER_MAX_TIME="$current_timeout" result="$(test_endpoint "$name" "$base_url" "$path" "$auth_header" "$priority_score")"
+
+    printf '\r\033[K'
+
     if [[ "$(printf '%s' "$result" | cut -d'|' -f3)" == "1" ]]; then
       printf '%s\n' "$result"
       return 0

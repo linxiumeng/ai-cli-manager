@@ -27,9 +27,12 @@ run_codex_install() {
   export PATH="$NPM_CONFIG_PREFIX/bin:$PATH"
 
   for registry_url in "$npm_registry" "$npm_registry_mirror" "$npm_registry_fallback"; do
+    printf '⠋ 正在从 %s 安装 Codex CLI...\r' "$registry_url"
     if retry_with_backoff "install-codex-package" npm install -g @openai/codex --registry "$registry_url"; then
+      printf '\033[K✓ Codex CLI 安装成功\n'
       return 0
     fi
+    printf '\033[K'
   done
 
   echo "Codex install failed: all npm registries timed out or returned errors. The process stopped at the package download/install stage." >&2

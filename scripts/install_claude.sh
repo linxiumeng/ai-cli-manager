@@ -38,11 +38,19 @@ run_claude_install() {
     export PATH="$NPM_CONFIG_PREFIX/bin:$PATH"
 
     local npm_registry="${NPM_REGISTRY_URL:-https://registry.npmjs.org}"
+    local npm_registry_mirror="${NPM_REGISTRY_MIRROR_URL:-https://registry.npmmirror.com}"
+    local npm_registry_fallback="${NPM_REGISTRY_FALLBACK_URL:-https://mirrors.cloud.tencent.com/npm}"
+    local registry_url=""
 
-    if npm install -g @anthropic-ai/claude-code --registry "$npm_registry" 2>/dev/null; then
-      echo "Claude CLI installed successfully via npm" >&2
-      return 0
-    fi
+    for registry_url in "$npm_registry" "$npm_registry_mirror" "$npm_registry_fallback"; do
+      printf '⠋ 正在从 %s 安装 Claude CLI...\r' "$registry_url"
+      if retry_with_backoff "install-claude-package" npm install -g @anthropic-ai/claude-code --registry "$registry_url" 2>/dev/null; then
+        printf '\033[K✓ Claude CLI 安装成功\n'
+        echo "Claude CLI installed successfully via npm" >&2
+        return 0
+      fi
+      printf '\033[K'
+    done
   fi
 
   echo "Claude CLI installation failed: all methods failed" >&2

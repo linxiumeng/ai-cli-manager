@@ -332,6 +332,9 @@ run_endpoint_flow() {
 
   sorted="$(collect_sorted_endpoint_results)"
   print_endpoint_results "$sorted"
+
+  printf '\n\033[90m按回车键返回主菜单...\033[0m'
+  read -r
 }
 
 lookup_endpoint_catalog_row_by_url() {
@@ -1063,19 +1066,22 @@ main() {
         cli_management_submenu
         ;;
       4)
-        configure_flow
+        run_endpoint_flow
         ;;
       5)
-        manual_configure_flow
+        configure_flow
         ;;
       6)
+        manual_configure_flow
+        ;;
+      7)
         backup_dir="$(create_backup "$codex_dir" "manual-menu-backup")"
         printf 'Backup created at %s\n' "$backup_dir"
         ;;
-      7)
+      8)
         restore_and_reset_submenu
         ;;
-      8)
+      9)
         if [[ "$CURRENT_LANGUAGE" == "zh_CN" ]]; then
           new_language="en_US"
         else

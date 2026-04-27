@@ -10,6 +10,21 @@ CURRENT_LANGUAGE=""
 # shellcheck disable=SC1091
 source "$PROJECT_ROOT/scripts/bash_utils.sh"
 
+# Spinner for progress indication
+show_spinner() {
+  local pid=$1
+  local message="${2:-处理中}"
+  local spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
+  local i=0
+
+  while kill -0 "$pid" 2>/dev/null; do
+    i=$(( (i+1) % 10 ))
+    printf '\r%s %s...' "${spin:$i:1}" "$message"
+    sleep 0.1
+  done
+  printf '\r\033[K'
+}
+
 get_retry_timeout_values() {
   if declare -p RETRY_TIMEOUTS >/dev/null 2>&1; then
     printf '%s\n' "${RETRY_TIMEOUTS[@]}"

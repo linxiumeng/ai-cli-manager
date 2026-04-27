@@ -29,6 +29,23 @@ ccswitch_state() {
   fi
 }
 
+format_status() {
+  local state="$1"
+  local version="$2"
+  local can_install="${3:-yes}"
+
+  if [[ "$state" == "present" ]]; then
+    printf '\033[32m✓ 已安装\033[0m'
+    [[ -n "$version" ]] && printf ' (%s)' "$version"
+  else
+    if [[ "$can_install" == "yes" ]]; then
+      printf '\033[31m✗ 未安装\033[0m \033[90m(本脚本可协助安装)\033[0m'
+    else
+      printf '\033[33m- 未安装\033[0m'
+    fi
+  fi
+}
+
 collect_environment_summary() {
   local codex_version=""
   local claude_version=""
@@ -58,22 +75,25 @@ collect_environment_summary() {
   fi
 
   cat <<EOF
-=== System Information ===
-OS: $(uname -s)
-Architecture: $(uname -m)
+=== 系统信息 ===
+操作系统: $(uname -s)
+架构: $(uname -m)
 Shell: ${SHELL:-unknown}
 
-=== Installed CLI Tools ===
-Codex: $(command_state codex)${codex_version:+ ($codex_version)}
-Claude: $(command_state claude)${claude_version:+ ($claude_version)}
-Gemini: $(command_state gemini)${gemini_version:+ ($gemini_version)}
+=== AI CLI 工具 ===
+Codex:  $(format_status "$(command_state codex)" "$codex_version" "yes")
+Claude: $(format_status "$(command_state claude)" "$claude_version" "yes")
+Gemini: $(format_status "$(command_state gemini)" "$gemini_version" "yes")
 
-=== Development Tools ===
-Node.js: $(command_state node)${node_version:+ ($node_version)}
-npm: $(command_state npm)${npm_version:+ ($npm_version)}
+=== 开发工具 ===
+Node.js: $(format_status "$(command_state node)" "$node_version" "no")
+npm:     $(format_status "$(command_state npm)" "$npm_version" "no")
 
-=== Configuration ===
-Codex config dir: $(codex_dir_state)
-cc-switch: $(ccswitch_state)
+=== 配置目录 ===
+Codex 配置: $(format_status "$(codex_dir_state)" "" "no")
+cc-switch:  $(format_status "$(ccswitch_state)" "" "no")
+
 EOF
+  printf '\n\033[90m按回车键返回主菜单...\033[0m'
+  read -r
 }

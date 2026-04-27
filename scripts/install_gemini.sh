@@ -27,22 +27,16 @@ run_gemini_install() {
   export PATH="$NPM_CONFIG_PREFIX/bin:$PATH"
 
   # Try to install Google Gemini CLI
-  # Note: The actual package name may vary, using @google/generative-ai as example
   for registry_url in "$npm_registry" "$npm_registry_mirror" "$npm_registry_fallback"; do
-    if retry_with_backoff "install-gemini-package" npm install -g @google/generative-ai-cli --registry "$registry_url" 2>/dev/null; then
+    printf '⠋ 正在从 %s 安装 Gemini CLI...\r' "$registry_url"
+    if retry_with_backoff "install-gemini-package" npm install -g @google/gemini-cli --registry "$registry_url" 2>/dev/null; then
+      printf '\033[K✓ Gemini CLI 安装成功\n'
       return 0
     fi
+    printf '\033[K'
   done
 
-  # If the above package doesn't exist, try alternative package names
-  echo "Trying alternative Gemini CLI package..." >&2
-  for registry_url in "$npm_registry" "$npm_registry_mirror" "$npm_registry_fallback"; do
-    if retry_with_backoff "install-gemini-alt" npm install -g gemini-cli --registry "$registry_url" 2>/dev/null; then
-      return 0
-    fi
-  done
-
-  echo "Gemini CLI installation failed: package not found or all npm registries failed" >&2
+  echo "Gemini CLI installation failed: all npm registries failed" >&2
   echo "Note: You may need to install it manually from https://ai.google.dev/" >&2
   return 1
 }

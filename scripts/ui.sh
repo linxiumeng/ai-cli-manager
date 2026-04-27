@@ -59,11 +59,12 @@ print_main_menu() {
 1. $(msg MENU_QUICK)
 2. $(msg MENU_ENV)
 3. $(msg MENU_CLI_MANAGEMENT)
-4. $(msg MENU_CONFIGURE)
-5. $(msg MENU_MANUAL)
-6. $(msg MENU_BACKUP)
-7. $(msg MENU_RESTORE)
-8. $(msg MENU_LANGUAGE)
+4. $(msg MENU_TEST_ENDPOINT)
+5. $(msg MENU_CONFIGURE)
+6. $(msg MENU_MANUAL)
+7. $(msg MENU_BACKUP)
+8. $(msg MENU_RESTORE)
+9. $(msg MENU_LANGUAGE)
 0. $(msg MENU_EXIT)
 EOF
 }
